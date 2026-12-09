@@ -1,5 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
+
+// MapLibre v6 resolves its worker as a sibling file of the bundled
+// module at runtime; Vite's bundle has no such sibling, so the worker
+// request 404s and the map never finishes loading. The worker is
+// copied into /maplibre/ at build time (scripts/copy-maplibre-worker.mjs
+// via the prebuild hook) — point MapLibre at it explicitly.
+maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
 import type { Feature, LineString, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { detailedCoords } from '../engine/geo';
