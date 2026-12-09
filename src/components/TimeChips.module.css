@@ -4,5 +4,9 @@
   /* The range input has no intrinsic full width — without this it
      renders at the browser's short default width inside the field. */
   :global(#timeRange){display:block;width:100%;accent-color:var(--accent);margin:var(--space-label) 0 2px}
+  /* Time chips wrap onto a second row instead of scrolling sideways —
+     a half-clipped last chip read as broken to testers. */
+  :global(.time-chips--wrap){flex-wrap:wrap;overflow-x:visible}
+  :global(.scroll-row.time-chips--wrap)::after{content:none}
 
 .modRoot{--mod-root:1}

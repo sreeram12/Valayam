@@ -43,7 +43,7 @@ export const I18N = {
     "collapseSidebar": "Collapse panel",
     "customise": "Customise",
     "delete": "Delete",
-    "describePh": "Describe your loop — try “90 minutes by bike, mostly nature”",
+    "describePh": "Describe your loop — try “90 min by bike, nature”",
     "dropPin": "Drop a pin",
     "expandSidebar": "Expand panel",
     "heard": "Got it:",

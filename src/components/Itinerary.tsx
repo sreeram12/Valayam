@@ -507,36 +507,28 @@ export default function Itinerary() {
     let whyLine = `${t('why')}: ${plan.catLabel(matchCat)} · ${fmtDist(state, streetKm)} · ${stay} ${state.pace === 'moving' ? t('pause') : t('stopWord')}`;
     let costLine: React.ReactNode;
     if (stop.stopMode === 'passby') {
-      costLine = (
-        <>
-          {stay} min · {t('passBy')} · {t('entryCosts').toLowerCase()} ~{fmtCost(state, stop.entryCost || 0)} {t('entryIfGoIn')}
-        </>
-      );
+      costLine = `${stay} min · ${t('passBy')} · ${t('entryCosts').toLowerCase()} ~${fmtCost(state, stop.entryCost || 0)} ${t('entryIfGoIn')}`;
       const reasonTxt = stop.downgradeReason === 'free' ? t('becauseFree') : stop.downgradeReason === 'pace' ? t('becauseMoving') : t('becauseTime');
       whyLine = `Pass-by — ${t('typicalNeeds')} ${fmtTypical(stop)} (${reasonTxt})`;
     } else if (stop.visitKind === 'ticketed-indoor') {
       const label = stop.visitLabel === 'typical visit' ? t('typicalVisit') : t('highlightsVisit');
       costLine = (
         <>
-          {stay} min · {label} · ~{fmtCost(state, stop.entryCost || 0)} entry
-          {stay < (stop.visitTypicalMin || 0) ? <span className="cost-note"> · typical visit {fmtTypical(stop)}</span> : null}
-          {stop.costNote ? <span className="cost-note"> · {stop.costNote}</span> : null}
+          {`${stay} min · ${label} · ~${fmtCost(state, stop.entryCost || 0)} entry`}
+          {stay < (stop.visitTypicalMin || 0) ? <span className="cost-note">{` · typical visit ${fmtTypical(stop)}`}</span> : null}
+          {stop.costNote ? <span className="cost-note">{` · ${stop.costNote}`}</span> : null}
         </>
       );
     } else if (stop.visitKind === 'food') {
-      costLine = (
-        <>
-          {stay} min · {t('payAsYouEat')}
-        </>
-      );
+      costLine = `${stay} min · ${t('payAsYouEat')}`;
     } else {
       costLine = (
         <>
-          {stay} min · {t('freeWord')}
+          {`${stay} min · ${t('freeWord')}`}
           {stop.visitKind === 'free-indoor' && stay < (stop.visitTypicalMin || 0) ? (
-            <span className="cost-note"> · typical visit {fmtTypical(stop)}</span>
+            <span className="cost-note">{` · typical visit ${fmtTypical(stop)}`}</span>
           ) : null}
-          {stop.costNote ? <span className="cost-note"> · {stop.costNote}</span> : null}
+          {stop.costNote ? <span className="cost-note">{` · ${stop.costNote}`}</span> : null}
         </>
       );
     }

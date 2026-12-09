@@ -11,7 +11,7 @@ export default function TimeChips() {
   const { state, applyPlanPatch } = usePlan();
   return (
     <div className={`group ${styles.modRoot}`}>
-      <div className="time-chips scroll-row" id="timeChips" role="group" aria-label="Time you have">
+      <div className="time-chips scroll-row time-chips--wrap" id="timeChips" role="group" aria-label="Time you have">
         {TIMES.map((minutes) => (
           <button
             key={minutes}
