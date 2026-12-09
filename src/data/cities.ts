@@ -451,6 +451,42 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "outdoor",
         "address": "Washington St & Gough St, Pacific Heights, San Francisco",
         "blurb": "Pacific Heights hilltop lawn with bay views and almost no crowds."
+      },
+      {
+        "name": "Powell–Hyde Cable Car",
+        "lat": 37.7845,
+        "lng": -122.4078,
+        "elev": 10,
+        "cats": [
+          "views",
+          "history"
+        ],
+        "mins": 60,
+        "visitTypicalMin": 90,
+        "visitQuickMin": 60,
+        "entryCost": 13,
+        "visitKind": "scenic-ride",
+        "costNote": "1-day Passport $13 — cheaper than two $8 single rides; queues at Powell can be long",
+        "address": "Powell St & Market St, San Francisco",
+        "blurb": "The hill-climbing cable car from downtown over Nob Hill toward the bay — hang on for the turns and the bay reveal at the top."
+      },
+      {
+        "name": "F-Line Heritage Streetcar",
+        "lat": 37.7955,
+        "lng": -122.3937,
+        "elev": 3,
+        "cats": [
+          "views",
+          "history"
+        ],
+        "mins": 40,
+        "visitTypicalMin": 60,
+        "visitQuickMin": 40,
+        "entryCost": 5,
+        "visitKind": "scenic-ride",
+        "costNote": "Muni day pass $5 (cable cars not included)",
+        "address": "Market St & Embarcadero, San Francisco",
+        "blurb": "Vintage streetcars collected from all over the world, running the Embarcadero from the Ferry Building to Fisherman's Wharf."
       }
     ]
   },
@@ -759,6 +795,24 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "outdoor",
         "address": "Rue des Saules & Rue Saint-Vincent, 75018 Paris",
         "blurb": "La Vigne de Montmartre, Paris's working vineyard, and the pink house of La Maison Rose."
+      },
+      {
+        "name": "Métro 6 — Eiffel Tower Crossing",
+        "lat": 48.8533,
+        "lng": 2.2896,
+        "elev": 35,
+        "cats": [
+          "views",
+          "architecture"
+        ],
+        "mins": 25,
+        "visitTypicalMin": 40,
+        "visitQuickMin": 25,
+        "entryCost": 5.1,
+        "visitKind": "scenic-ride",
+        "costNote": "Two €2.55 singles; Navigo Day €12.30 if you're riding more",
+        "address": "Bir-Hakeim Métro station, Boulevard de Grenelle, Paris",
+        "blurb": "The elevated stretch of line 6 crosses the Seine on the Pont de Bir-Hakeim — the Eiffel Tower fills the window, then you're back across."
       }
     ]
   },
@@ -1066,6 +1120,23 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "outdoor",
         "address": "Pier 55, Hudson River at W 13th St, New York",
         "blurb": "A park floating on tulip-shaped pillars over the Hudson, opened in 2021."
+      },
+      {
+        "name": "Roosevelt Island Tramway",
+        "lat": 40.7616,
+        "lng": -73.9597,
+        "elev": 20,
+        "cats": [
+          "views"
+        ],
+        "mins": 20,
+        "visitTypicalMin": 35,
+        "visitQuickMin": 20,
+        "entryCost": 6,
+        "visitKind": "scenic-ride",
+        "costNote": "Same fare as the subway, each way",
+        "address": "59th St & 2nd Ave, Manhattan, New York",
+        "blurb": "A gondola ride over the East River beside the Queensboro Bridge — Manhattan behind you, Roosevelt Island below."
       }
     ]
   },
@@ -1397,6 +1468,23 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "free-indoor",
         "address": "Trafalgar Square, London WC2N 5DN",
         "blurb": "Van Gogh's Sunflowers, Turner and Monet — 2,300 paintings on Trafalgar Square, all free."
+      },
+      {
+        "name": "DLR Front Seat to Greenwich",
+        "lat": 51.5138,
+        "lng": -0.0895,
+        "elev": 20,
+        "cats": [
+          "views"
+        ],
+        "mins": 40,
+        "visitTypicalMin": 60,
+        "visitQuickMin": 40,
+        "entryCost": 8.9,
+        "visitKind": "scenic-ride",
+        "costNote": "Counts toward the £8.90 Zone 1–2 daily cap",
+        "address": "Bank DLR station, City of London",
+        "blurb": "Driverless trains, so the front seat is yours — gliding between the towers of Canary Wharf on the way to Greenwich and back."
       }
     ]
   },
@@ -2268,6 +2356,22 @@ export const CITIES: Record<CityId, City> = {
         "costNote": "Palace entry ~€12.50 if you go in",
         "address": "Dam Square, 1012 JS Amsterdam",
         "blurb": "Amsterdam's front square — the Royal Palace, the National Monument and the Nieuwe Kerk."
+      },
+      {
+        "name": "IJ Ferry to NDSM",
+        "lat": 52.3802,
+        "lng": 4.9007,
+        "elev": 3,
+        "cats": [
+          "views"
+        ],
+        "mins": 25,
+        "visitTypicalMin": 40,
+        "visitQuickMin": 25,
+        "entryCost": 0,
+        "visitKind": "scenic-ride",
+        "address": "Ferry terminal, De Ruijterkade behind Amsterdam Centraal",
+        "blurb": "The free ferry across the IJ to the NDSM wharf — cranes, street art and the old shipyard, with the city skyline behind you on the way back."
       }
     ]
   },
@@ -2553,6 +2657,23 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "food",
         "address": "4 Chome Tsukiji, Chuo City, Tokyo",
         "blurb": "The old wholesale market's outer lanes still feed the city — tamagoyaki, tuna and street snacks."
+      },
+      {
+        "name": "Yurikamome to Odaiba",
+        "lat": 35.6665,
+        "lng": 139.7597,
+        "elev": 8,
+        "cats": [
+          "views"
+        ],
+        "mins": 35,
+        "visitTypicalMin": 55,
+        "visitQuickMin": 35,
+        "entryCost": 660,
+        "visitKind": "scenic-ride",
+        "costNote": "Approx. fare for the return trip",
+        "address": "Shimbashi Station, Minato City, Tokyo",
+        "blurb": "The driverless line spirals up and over Rainbow Bridge to Odaiba — take the front seat for the full bay panorama."
       }
     ]
   },
@@ -3210,6 +3331,24 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "free-indoor",
         "address": "400 S State St, Chicago",
         "blurb": "A postmodern giant of a library — ride up to the free Winter Garden under the glass dome on the 9th floor."
+      },
+      {
+        "name": "The Loop Elevated Circuit",
+        "lat": 41.8837,
+        "lng": -87.6262,
+        "elev": 180,
+        "cats": [
+          "views",
+          "architecture"
+        ],
+        "mins": 30,
+        "visitTypicalMin": 45,
+        "visitQuickMin": 30,
+        "entryCost": 2.5,
+        "visitKind": "scenic-ride",
+        "costNote": "One CTA fare rides the full elevated circuit",
+        "address": "Washington St & Wabash Ave, Chicago",
+        "blurb": "A full circuit of the elevated Loop — the downtown skyline at eye level, rattling over the streets it was built above."
       }
     ]
   },
@@ -3871,6 +4010,24 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "food",
         "address": "S King St & Maynard Ave S, Seattle",
         "blurb": "Dim sum houses, bakeries, bubble tea and the Uwajimaya food hall around King Street and Hing Hay Park — Seattle's original food neighbourhood, a few blocks from Pioneer Square."
+      },
+      {
+        "name": "Seattle Center Monorail",
+        "lat": 47.6122,
+        "lng": -122.3376,
+        "elev": 25,
+        "cats": [
+          "views",
+          "history"
+        ],
+        "mins": 15,
+        "visitTypicalMin": 25,
+        "visitQuickMin": 15,
+        "entryCost": 7,
+        "visitKind": "scenic-ride",
+        "costNote": "Separate fare — not covered by ORCA day passes",
+        "address": "Westlake Center, Pine St & 4th Ave, Seattle",
+        "blurb": "The 1962 World's Fair monorail — two minutes skimming through the MoPOP building to the Space Needle, and back."
       }
     ]
   },
@@ -4491,6 +4648,24 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "food",
         "address": "Purdy Ave & 18th St, Sunset Harbour, Miami Beach",
         "blurb": "Where locals actually eat — bakeries, a beloved pub and marina-side cafés around Purdy Avenue."
+      },
+      {
+        "name": "Metromover Downtown Loop",
+        "lat": 25.7683,
+        "lng": -80.196,
+        "elev": 2,
+        "cats": [
+          "views",
+          "architecture"
+        ],
+        "mins": 20,
+        "visitTypicalMin": 35,
+        "visitQuickMin": 20,
+        "entryCost": 0,
+        "visitKind": "scenic-ride",
+        "costNote": "Free — just hop on. Downtown, across the causeway from Miami Beach",
+        "address": "Bayfront Park / Government Center stations, Downtown Miami",
+        "blurb": "The free elevated loop around downtown — driverless cars circling above the streets with the bay and skyline in view."
       }
     ]
   },
@@ -5113,6 +5288,24 @@ export const CITIES: Record<CityId, City> = {
         "visitKind": "outdoor",
         "address": "701 N Rampart St, Louis Armstrong Park, New Orleans",
         "blurb": "Where enslaved people gathered to drum and dance on Sundays — the ground American music grew from, now a green park in Tremé."
+      },
+      {
+        "name": "St. Charles Streetcar",
+        "lat": 29.9538,
+        "lng": -90.0705,
+        "elev": 2,
+        "cats": [
+          "views",
+          "history"
+        ],
+        "mins": 45,
+        "visitTypicalMin": 75,
+        "visitQuickMin": 45,
+        "entryCost": 3,
+        "visitKind": "scenic-ride",
+        "costNote": "Jazzy Pass $3/day, or $1.25 per ride",
+        "address": "Canal St & St. Charles Ave, New Orleans",
+        "blurb": "The oldest continuously running streetcar line in the world, rolling past Garden District mansions under the oaks."
       }
     ]
   },

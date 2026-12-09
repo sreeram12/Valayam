@@ -12,7 +12,7 @@ export type PaidPreference = 'free' | 'paid';
 export type TopoPreference = 'flat' | 'balanced' | 'hills';
 export type WeatherMode = 'live' | 'clear' | 'rain' | 'wind';
 export type WeatherCondition = 'clear' | 'rain' | 'wind' | 'storm';
-export type VisitKind = 'ticketed-indoor' | 'free-indoor' | 'outdoor' | 'food';
+export type VisitKind = 'ticketed-indoor' | 'free-indoor' | 'outdoor' | 'food' | 'scenic-ride';
 export type StopMode = 'entry' | 'passby';
 export type SheetState = 'minimized' | 'peek' | 'expanded';
 
@@ -182,6 +182,9 @@ export interface PlanState {
   unitCountry: string | null;
   interests: CategoryId[];
   extra: number;
+  /** Name of a scenic ride swapped in via the alternate-option card, or null.
+   * Rides never enter the candidate pool; this is the only way one joins a loop. */
+  rideName: string | null;
   banned: Record<string, boolean>;
   shuffle: number;
   route: PlannedRoute | null;

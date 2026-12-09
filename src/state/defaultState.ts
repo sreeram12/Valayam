@@ -21,6 +21,7 @@ export function createDefaultPlanState(): PlanState {
     unitCountry: null,
     interests: ['nature', 'art'],
     extra: 0,
+    rideName: null,
     banned: {},
     shuffle: 0,
     route: null,

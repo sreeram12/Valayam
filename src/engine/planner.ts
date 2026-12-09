@@ -14,8 +14,29 @@ export function passByMins(place: Place): number {
   return (place.visitTypicalMin || 0) >= 120 ? 10 : 8;
 }
 
+/**
+ * Fitting rule for a scenic ride once it is in a loop (Phase 1 "transit as
+ * experience"): a ride boards and ends at the same point, so it behaves as a
+ * dwell, not a leg. Try the typical duration (ride time + wait/queue
+ * allowance), fall back to the highlights minimum, exclude if even the
+ * minimum does not fit — the same shape as ticketed venues but with NO
+ * pass-by branch: a ride you don't take is meaningless. Rides stay eligible
+ * at every pace, including Keep moving (a ride IS moving). Paid preference
+ * is not gated here: rides never enter the candidate pool, so the only way
+ * in is the explicit alternate-option swap-in, where the fare is shown on
+ * the card before the user commits.
+ */
+export function scenicRideDwell(place: Place, availMins: number): DwellPlan | null {
+  const quick = place.visitQuickMin || 30;
+  const typical = place.visitTypicalMin || quick;
+  if (typical <= availMins) return { mode: 'entry', dwell: typical, label: 'scenic ride' };
+  if (quick <= availMins) return { mode: 'entry', dwell: quick, label: 'scenic ride' };
+  return null;
+}
+
 export function planStopDwell(place: Place, paceKey: PaceId, paidPref: PaidPreference, availMins: number): DwellPlan | null {
   const kind = place.visitKind || 'outdoor';
+  if (kind === 'scenic-ride') return scenicRideDwell(place, availMins);
   const isTicketed = kind === 'ticketed-indoor';
   const isIndoor = isTicketed || kind === 'free-indoor';
   if (!isIndoor) {
@@ -83,9 +104,54 @@ export function generateRoute(state: PlanState): PlannedRoute {
   let current: Place | typeof start = start;
   const stops: PlannedStop[] = [];
   const legs: RouteLeg[] = [];
-  let pool = city.pois.filter((place) => !state.banned[place.name]);
+  // Scenic rides are NOT pool candidates: default generation must produce
+  // exactly the loops it produced before rides existed. A ride joins a loop
+  // only when state.rideName pins it (the alternate-option swap-in below).
+  let pool = city.pois.filter((place) => !state.banned[place.name] && place.visitKind !== 'scenic-ride');
   const fitCounts = catCounts(state.city);
   let guard = 0;
+
+  const toStop = (poi: Place, plan: DwellPlan): PlannedStop => {
+    const copy: PlannedStop = {
+      ...poi,
+      effMins: plan.dwell,
+      dwellMins: plan.dwell,
+      rawMins: poi.mins,
+      stopMode: plan.mode,
+      visitLabel: plan.label,
+      downgradeReason: plan.reason || null,
+      entryCostCharged: 0,
+    };
+    copy.entryCostCharged =
+      copy.stopMode === 'entry' && (copy.visitKind === 'ticketed-indoor' || copy.visitKind === 'scenic-ride')
+        ? copy.entryCost || 0
+        : 0;
+    return copy;
+  };
+
+  // Forced include: place the swapped-in ride first, then let the normal
+  // greedy fill work around it. The dwell fit reserves the ride home, and
+  // scenicRideAlternate() offers the swap-in only when the minimum plus
+  // round-trip travel fits the budget, so this placement cannot fail on
+  // eligibility grounds; if settings changed since the offer (new start,
+  // smaller budget) and it no longer fits, the pin is skipped rather than
+  // blowing the budget.
+  const pinned = state.rideName
+    ? city.pois.find(
+        (place) => place.name === state.rideName && place.visitKind === 'scenic-ride' && !state.banned[place.name],
+      )
+    : undefined;
+  if (pinned) {
+    const infoTo = legInfo(state, start, pinned, state.mode);
+    const infoHome = legInfo(state, pinned, start, state.mode);
+    const plan = scenicRideDwell(pinned, budget - infoTo.mins - infoHome.mins);
+    if (plan) {
+      legs.push({ from: 'Start', to: pinned.name, dist: infoTo.dist, mins: infoTo.mins, info: infoTo });
+      stops.push(toStop(pinned, plan));
+      used += infoTo.mins + plan.dwell;
+      current = pinned;
+    }
+  }
 
   while (guard++ < 40) {
     if (stops.length >= maxStops) break;
@@ -162,18 +228,7 @@ export function generateRoute(state: PlanState): PlannedRoute {
       mins: best.t,
       info: best.info,
     });
-    const copy: PlannedStop = {
-      ...best.poi,
-      effMins: best.effMins,
-      dwellMins: best.effMins,
-      rawMins: best.poi.mins,
-      stopMode: best.plan ? best.plan.mode : 'entry',
-      visitLabel: best.plan ? best.plan.label : 'visit',
-      downgradeReason: best.plan ? best.plan.reason || null : null,
-      entryCostCharged: 0,
-    };
-    copy.entryCostCharged = copy.stopMode === 'entry' && copy.visitKind === 'ticketed-indoor' ? copy.entryCost || 0 : 0;
-    stops.push(copy);
+    stops.push(toStop(best.poi, best.plan));
     used += best.t + best.effMins;
     current = best.poi;
     pool = pool.filter((place) => place !== best!.poi);
@@ -206,6 +261,41 @@ export function generateRoute(state: PlanState): PlannedRoute {
     pace: state.pace,
     entryCostTotal,
   };
+}
+
+export interface ScenicRideAlternate {
+  place: Place;
+  /** Duration shown on the alternate card (the ride's typical duration). */
+  typicalMins: number;
+  /** Shortest allocatable duration — the basis of the eligibility check. */
+  minMins: number;
+}
+
+/**
+ * The alternate-option offer for the Stops view: the first scenic ride in
+ * data order (data order is the priority — e.g. SF lists the Cable Car
+ * before the F-Line) whose MINIMUM duration plus estimated round-trip
+ * travel from the loop's start fits the budget. Returns null when no ride
+ * fits, in which case no card is shown. The fit computation mirrors the
+ * forced-include placement in generateRoute, so a ride offered here is
+ * guaranteed to swap in successfully at the same settings.
+ */
+export function scenicRideAlternate(state: PlanState): ScenicRideAlternate | null {
+  const city = CITIES[state.city];
+  if (!city) return null;
+  const start = currentStart(state);
+  const budget = state.minutes - state.extra;
+  for (const place of city.pois) {
+    if (place.visitKind !== 'scenic-ride') continue;
+    if (state.banned[place.name]) continue;
+    const minMins = place.visitQuickMin || 30;
+    const travel =
+      legInfo(state, start, place, state.mode).mins + legInfo(state, place, start, state.mode).mins;
+    if (minMins + travel <= budget) {
+      return { place, typicalMins: place.visitTypicalMin || minMins, minMins };
+    }
+  }
+  return null;
 }
 
 export { MODES };

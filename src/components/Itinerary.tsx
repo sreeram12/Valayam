@@ -4,6 +4,7 @@ import { catCounts, catFit, fillerCats, FAR_HINTS } from '../engine/categories';
 import { fmtClock, fmtCost, fmtDist, fmtDistAlt, fmtDur, fmtTypical, startMinutes } from '../engine/format';
 import { formatTemp } from '../engine/units';
 import { currentStart } from '../engine/geo';
+import { scenicRideAlternate } from '../engine/planner';
 import { weatherSpeedFactor } from '../engine/weather';
 import { usePlan } from '../state/PlanContext';
 import type { PlannedStop } from '../types';
@@ -210,6 +211,9 @@ export default function Itinerary() {
     }
   };
 
+  const activeRide = route.stops.find((stop) => stop.visitKind === 'scenic-ride');
+  const alternate = activeRide ? null : scenicRideAlternate(state);
+
   const weatherWarn = weather.cond === 'rain' || weather.cond === 'wind' || weather.cond === 'storm';
   const condCards = [
     {
@@ -284,6 +288,32 @@ export default function Itinerary() {
             : `🎟 ${t('entryCosts')}: ${fmtCost(state, 0)} — ${t('allFreeStops')}`}
         </div>
       </section>
+
+      {activeRide ? (
+        <section className="panel ride-alt" aria-label={t('alternateOption')}>
+          <div className="ride-alt-k">{t('alternateOption')}</div>
+          <div className="ride-alt-name">{`${t('youreRiding')} ${activeRide.name}`}</div>
+          <button type="button" className="act-btn act-ghost ride-alt-btn" onClick={() => plan.applyPlanPatch({ rideName: null })}>
+            {t('backToOriginalLoop')}
+          </button>
+        </section>
+      ) : alternate ? (
+        <section className="panel ride-alt" aria-label={t('alternateOption')}>
+          <div className="ride-alt-k">{t('alternateOption')}</div>
+          <div className="ride-alt-name">{alternate.place.name}</div>
+          <div className="ride-alt-meta">
+            {`${fmtDur(alternate.typicalMins)} · ${(alternate.place.entryCost || 0) > 0 ? `~${fmtCost(state, alternate.place.entryCost || 0)}` : t('freeWord')}`}
+          </div>
+          {alternate.place.costNote ? <div className="ride-alt-note">{alternate.place.costNote}</div> : null}
+          <button
+            type="button"
+            className="act-btn act-primary ride-alt-btn"
+            onClick={() => plan.applyPlanPatch({ rideName: alternate.place.name })}
+          >
+            {t('makeThisThePlan')}
+          </button>
+        </section>
+      ) : null}
 
       <h2 className="visually-hidden" id="routeTitle">
         {`${fmtDur(state.minutes)} ${t('by')} ${plan.modeLabel(state.mode)} ${t('from')} ${route.start.label ?? ''}`}
@@ -510,6 +540,13 @@ export default function Itinerary() {
       costLine = `${stay} min · ${t('passBy')} · ${t('entryCosts').toLowerCase()} ~${fmtCost(state, stop.entryCost || 0)} ${t('entryIfGoIn')}`;
       const reasonTxt = stop.downgradeReason === 'free' ? t('becauseFree') : stop.downgradeReason === 'pace' ? t('becauseMoving') : t('becauseTime');
       whyLine = `Pass-by — ${t('typicalNeeds')} ${fmtTypical(stop)} (${reasonTxt})`;
+    } else if (stop.visitKind === 'scenic-ride') {
+      costLine = (
+        <>
+          {`${stay} min · ${t('scenicRide')} · ${(stop.entryCost || 0) > 0 ? `~${fmtCost(state, stop.entryCost || 0)}` : t('freeWord')}`}
+          {stop.costNote ? <span className="cost-note">{` · ${stop.costNote}`}</span> : null}
+        </>
+      );
     } else if (stop.visitKind === 'ticketed-indoor') {
       const label = stop.visitLabel === 'typical visit' ? t('typicalVisit') : t('highlightsVisit');
       costLine = (

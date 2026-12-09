@@ -6,7 +6,7 @@ import { loadVanilla } from './vanillaHarness';
 const vanilla = loadVanilla();
 
 describe('data integrity vs vanilla js/data.js', () => {
-  it('has 18 cities / 263 places / 140 starting points', () => {
+  it('has 18 cities / 274 places / 140 starting points', () => {
     const cityKeys = Object.keys(CITIES);
     expect(cityKeys.length).toBe(18);
     let places = 0;
@@ -15,7 +15,7 @@ describe('data integrity vs vanilla js/data.js', () => {
       places += CITIES[key as keyof typeof CITIES].pois.length;
       starts += CITIES[key as keyof typeof CITIES].starts.length;
     }
-    expect(places).toBe(263);
+    expect(places).toBe(274);
     expect(starts).toBe(140);
   });
 
@@ -27,8 +27,12 @@ describe('data integrity vs vanilla js/data.js', () => {
       const tsCity = CITIES[key];
       const vCity = vCities[key];
       if (tsCity.name !== vCity.name || tsCity.country !== vCity.country) mismatches.push(`${key}: name/country`);
-      if (tsCity.pois.length !== vCity.pois.length) mismatches.push(`${key}: poi count`);
-      tsCity.pois.forEach((place, index) => {
+      // Scenic rides (Phase 1 "transit as experience") exist only in the
+      // React data — the vanilla fixture predates them — so they are
+      // excluded from the fixture comparison, like POST_MIGRATION_KEYS below.
+      const tsPois = tsCity.pois.filter((place) => place.visitKind !== 'scenic-ride');
+      if (tsPois.length !== vCity.pois.length) mismatches.push(`${key}: poi count`);
+      tsPois.forEach((place, index) => {
         const other = vCity.pois[index];
         if (!other) return;
         for (const field of ['name', 'lat', 'lng', 'elev', 'mins', 'visitTypicalMin', 'visitQuickMin', 'entryCost', 'visitKind', 'address', 'blurb'] as const) {
@@ -66,15 +70,16 @@ describe('data integrity vs vanilla js/data.js', () => {
     // exist only in the React dictionaries, English-only for now (other
     // locales fall back to English, as with other long copy).
     const POST_MIGRATION_KEYS = [
-      'addMyStartTitle', 'addStartNote', 'cancel', 'collapseSidebar', 'customise', 'delete',
+      'addMyStartTitle', 'addStartNote', 'alternateOption', 'backToOriginalLoop', 'cancel',
+      'collapseSidebar', 'customise', 'delete',
       'describePh', 'dropPin', 'expandSidebar', 'heard', 'hillsPref',
-      'liveWeather', 'mineGroup', 'myStarts', 'nameYourStart', 'noPointYet',
+      'liveWeather', 'makeThisThePlan', 'mineGroup', 'myStarts', 'nameYourStart', 'noPointYet',
       'noSavedStarts', 'paceDesc_balanced', 'paceDesc_moving', 'paceDesc_stops',
-      'pickPointFirst', 'pinSet', 'planTab', 'recommended', 'saveStart', 'simWeatherNote',
+      'pickPointFirst', 'pinSet', 'planTab', 'recommended', 'saveStart', 'scenicRide', 'simWeatherNote',
       'startAt', 'startDeleted', 'startName', 'startNamePh', 'startSaved',
       'startingPoint', 'tapAgainDelete', 'tooFarStart', 'tooFarStart2',
       'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi',
-      'useMyLocation', 'useStart', 'whereExploring', 'whereIsIt',
+      'useMyLocation', 'useStart', 'whereExploring', 'whereIsIt', 'youreRiding',
     ];
     const reactI18N = JSON.parse(JSON.stringify(I18N)) as Record<string, Record<string, string>>;
     for (const key of POST_MIGRATION_KEYS) delete reactI18N.en[key];
