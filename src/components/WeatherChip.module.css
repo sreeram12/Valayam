@@ -1,0 +1,4 @@
+  :global(.weather-chip){position:absolute;left:12px;right:auto;top:calc(116px + env(safe-area-inset-top,0px));z-index:24;background:var(--surface-trans);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:6px 10px;font-size:12.5px;font-weight:600;color:var(--muted);box-shadow:var(--shadow-sm);max-width:78vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(min-width:901px){:global(.weather-chip){left:16px}}
+
+.modRoot{--mod-root:1}

@@ -1,0 +1,23 @@
+  /* personal starting points */
+  :global(.ps-input){width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-weight:500;font-size:14.5px;outline:none;font-family:inherit}
+  :global(.ps-save){width:100%;border:none;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:12px;font-size:15px;font-weight:700;min-height:48px;margin-top:4px}
+  :global(.ps-loc-row){display:flex;gap:8px;flex-wrap:wrap}
+  :global(.ps-loc-row) button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:10px;font-weight:600;font-size:13.5px;min-height:44px}
+  :global(.ps-loc-row) button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  :global(.ps-coords){font-size:13px;color:var(--muted);margin-top:8px;line-height:1.45}
+  #pinPad{position:relative;height:190px;border-radius:14px;background:var(--chip);border:1px solid var(--line);overflow:hidden;margin-top:10px;touch-action:none}
+  #pinPad[hidden]{display:none}
+  :global(.pin-dot){position:absolute;width:7px;height:7px;border-radius:50%;background:var(--faint);transform:translate(-50%,-50%);pointer-events:none}
+  :global(.pin-dot):global(.start){background:var(--accent)}
+  #pinMarker{position:absolute;width:30px;height:30px;transform:translate(-50%,-88%);font-size:24px;line-height:1;text-align:center;cursor:grab;touch-action:none;z-index:2}
+  :global(.ps-item){border-top:1px solid var(--line);padding:11px 0}
+  :global(.ps-item-top){display:flex;gap:8px;align-items:baseline}
+  :global(.ps-item-title){font-weight:600;font-size:14.5px;flex:1;min-width:0}
+  :global(.ps-item-detail){font-size:13px;color:var(--muted);line-height:1.5;margin-top:2px}
+  :global(.ps-item-btns){display:flex;gap:7px;margin-top:8px}
+  :global(.ps-mini){border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:600;font-size:13px;min-height:36px}
+  :global(.ps-mini):global(.armed){background:var(--chip);color:var(--ink)}
+  :global(.ps-empty){font-size:13.5px;color:var(--muted);padding:8px 0}
+
+.modRoot{--mod-root:1}
+  :global(.ps-section-title){font-size:15px;font-weight:700;margin:22px 0 2px}

@@ -1,0 +1,18 @@
+  /* city segmented */
+  :global(.city-seg){display:flex;background:var(--chip);border-radius:999px;padding:3px;gap:2px}
+  :global(.city-btn){flex:1;border:none;background:transparent;color:var(--muted);border-radius:999px;padding:8px 4px;font-weight:600;font-size:14px;min-height:38px;line-height:1.1}
+  :global(.city-btn) small{display:none}
+  :global(.city-short){display:none}
+  @media(max-width:640px){:global(.city-full){display:none}:global(.city-short){display:block;font-weight:600}}
+  :global(.city-btn)[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:0 1px 6px rgba(0,0,0,.12)}
+  /* city picker: same summary-row pattern as interests, with search */
+  :global(.city-search-wrap){padding:10px 2px 2px}
+  :global(.city-search-wrap) input{width:100%;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-weight:500;font-size:14.5px;outline:none}
+  :global(.city-row-main){flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
+  :global(.city-row-name){font-size:14.5px}
+  :global(.city-row-country){font-size:12.5px;color:var(--muted);font-weight:400}
+  :global(.city-empty){padding:12px 2px;color:var(--muted);font-size:13.5px}
+  :global(.city-group-header){padding:14px 2px 4px;font-size:12.5px;font-weight:500;color:var(--muted);letter-spacing:0}
+  :global(.city-group-header):first-child{padding-top:6px}
+
+.modRoot{--mod-root:1}

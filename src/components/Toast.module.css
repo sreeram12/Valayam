@@ -1,0 +1,5 @@
+  :global(.toast){position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-weight:600;font-size:13.5px;transition:transform .25s ease;z-index:80;box-shadow:var(--shadow);max-width:calc(100vw - 32px);text-align:center}
+  :global(.toast):global(.show){transform:translate(-50%,0)}
+
+
+.modRoot{--mod-root:1}
