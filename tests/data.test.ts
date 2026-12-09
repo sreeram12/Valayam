@@ -78,7 +78,7 @@ describe('data integrity vs vanilla js/data.js', () => {
       'pickPointFirst', 'pinSet', 'planTab', 'recommended', 'saveStart', 'scenicRide', 'simWeatherNote',
       'startAt', 'startDeleted', 'startName', 'startNamePh', 'startSaved',
       'startingPoint', 'tapAgainDelete', 'tooFarStart', 'tooFarStart2',
-      'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi',
+      'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi', 'unitsSetKm', 'unitsSetMiles',
       'useMyLocation', 'useStart', 'whereExploring', 'whereIsIt', 'youreRiding',
     ];
     const reactI18N = JSON.parse(JSON.stringify(I18N)) as Record<string, Record<string, string>>;

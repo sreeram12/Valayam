@@ -214,6 +214,16 @@ export default function Itinerary() {
   const activeRide = route.stops.find((stop) => stop.visitKind === 'scenic-ride');
   const alternate = activeRide ? null : scenicRideAlternate(state);
 
+  // Ride swap-in / back-to-original regenerates the loop, so refresh the
+  // toast from the NEW route exactly like the generate button in App.tsx —
+  // otherwise the previous loop's "Loop generated" toast lingers, stale.
+  const regenerateWithRide = (rideName: string | null) => {
+    const generated = plan.applyPlanPatch({ rideName });
+    plan.showToast(
+      `Loop generated — ${generated.stops.length} stops, back by ${fmtClock(startMinutes(state.startTime) + generated.totalMins + state.extra)}`,
+    );
+  };
+
   const weatherWarn = weather.cond === 'rain' || weather.cond === 'wind' || weather.cond === 'storm';
   const condCards = [
     {
@@ -293,7 +303,7 @@ export default function Itinerary() {
         <section className="panel ride-alt" aria-label={t('alternateOption')}>
           <div className="ride-alt-k">{t('alternateOption')}</div>
           <div className="ride-alt-name">{`${t('youreRiding')} ${activeRide.name}`}</div>
-          <button type="button" className="act-btn act-ghost ride-alt-btn" onClick={() => plan.applyPlanPatch({ rideName: null })}>
+          <button type="button" className="act-btn act-ghost ride-alt-btn" onClick={() => regenerateWithRide(null)}>
             {t('backToOriginalLoop')}
           </button>
         </section>
@@ -308,7 +318,7 @@ export default function Itinerary() {
           <button
             type="button"
             className="act-btn act-primary ride-alt-btn"
-            onClick={() => plan.applyPlanPatch({ rideName: alternate.place.name })}
+            onClick={() => regenerateWithRide(alternate.place.name)}
           >
             {t('makeThisThePlan')}
           </button>

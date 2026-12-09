@@ -42,6 +42,22 @@ describe('i18n completeness', () => {
           if (!(key in en)) missing.add(key);
         }
       }
+      // Keys chosen by a ternary INSIDE the call: t(cond ? 'a' : 'b').
+      // The direct-literal patterns above only see a literal immediately
+      // after "t(", so a ternary argument hid real leaks from this guard:
+      // 'tBalanced' (Settings hills buttons; the dictionary key is 'tBal')
+      // and 'unitsSetMiles'/'unitsSetKm' (Settings units toast). Branch
+      // literals are the ones immediately after ? or : in the argument;
+      // comparison operands (cond === 'flat') follow === and are ignored.
+      for (const call of text.matchAll(/\b(?:t|translate)\s*\(([^()]*)\)/g)) {
+        const arg = call[1];
+        for (const m of arg.matchAll(/[?:]\s*'([A-Za-z0-9_]+)'/g)) {
+          if (!(m[1] in en)) missing.add(m[1]);
+        }
+        for (const m of arg.matchAll(/[?:]\s*"([A-Za-z0-9_]+)"/g)) {
+          if (!(m[1] in en)) missing.add(m[1]);
+        }
+      }
     }
     expect([...missing].sort()).toEqual([]);
   });

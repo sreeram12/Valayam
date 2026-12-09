@@ -130,7 +130,7 @@ export default function SettingsModal() {
                 aria-pressed={state.topo === key}
                 onClick={() => plan.applyPlanPatch({ topo: key })}
               >
-                {t(key === 'flat' ? 'tFlat' : key === 'balanced' ? 'tBalanced' : 'tHills')}
+                {t(key === 'flat' ? 'tFlat' : key === 'balanced' ? 'tBal' : 'tHills')}
               </button>
             ))}
           </div>

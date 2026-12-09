@@ -146,6 +146,8 @@ export const I18N = {
     "unitManual": "Units — Manual (your choice)",
     "unitsSetMilesLoc": "Units set to miles for your location",
     "unitsSetKmLoc": "Units set to kilometres for your location",
+    "unitsSetMiles": "Units set to miles",
+    "unitsSetKm": "Units set to kilometres",
     "paidStops": "Paid stops",
     "preferFree": "Prefer free",
     "preferFreeSub": "Ticketed places = photo stops",

@@ -5,8 +5,9 @@
   :global(.quick-presets){display:grid;grid-template-columns:1fr 1fr;gap:var(--space-label)}
   :global(.quick-preset){border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 10px;font-weight:600;font-size:14px;min-height:42px}
   :global(.quick-preset):active{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
-  /* Customise is one control: label and chevron share a row, one tap target. */
-  :global(.quick-customise){width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--space-label);background:transparent;border:none;border-top:1px solid var(--line);color:var(--ink);font-weight:600;font-size:14.5px;line-height:1.2;min-height:46px;padding:11px 2px;margin-top:var(--space-label);text-align:left;cursor:pointer}
-  :global(.quick-chev){flex:none;color:var(--muted);font-size:12px;line-height:1}
+  /* Customise is a full-width outlined secondary button — a peer of the
+     preset buttons, clearly below the green Plan-my-loop primary. */
+  :global(.quick-customise){width:100%;display:flex;align-items:center;justify-content:space-between;gap:var(--space-label);background:var(--surface);border:1px solid var(--line);border-radius:12px;color:var(--ink);font-weight:600;font-size:15px;line-height:1.2;min-height:48px;padding:12px 14px;margin-top:var(--space-label);text-align:left;cursor:pointer}
+  :global(.quick-chev){flex:none;color:var(--muted);font-size:13px;line-height:1}
 
 .modRoot{--mod-root:1}

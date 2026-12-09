@@ -496,7 +496,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           case 'paid':
             return { kind: 'paid' as const, label: translate(current.lang, descriptor.paidPref === 'free' ? 'preferFree' : 'paidOk') };
           case 'topo':
-            return { kind: 'topo' as const, label: translate(current.lang, descriptor.topo === 'flat' ? 'tFlat' : 'tHills') };
+            return { kind: 'topo' as const, label: translate(current.lang, descriptor.topo === 'flat' ? 'tFlat' : descriptor.topo === 'balanced' ? 'tBal' : 'tHills') };
         }
       });
       const route = applyPlanPatch({
