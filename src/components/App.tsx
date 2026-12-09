@@ -92,6 +92,20 @@ export default function App() {
   };
   const [deskTab, setDeskTab] = useState<'plan' | 'stops'>('plan');
 
+  // PlanContext.goToStops() asks for the Stops view via this event so the
+  // desktop sidebar can switch to its (real) Stops tab; on phone the event
+  // is a no-op because there is no tab state.
+  useEffect(() => {
+    const onShowStops = () => {
+      setDeskTab('stops');
+      requestAnimationFrame(() => {
+        document.getElementById('deskScroll')?.scrollTo({ top: 0 });
+      });
+    };
+    window.addEventListener('valayam:show-stops', onShowStops);
+    return () => window.removeEventListener('valayam:show-stops', onShowStops);
+  }, []);
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
@@ -113,55 +127,13 @@ export default function App() {
       <div className="sheet-peek">
         <CityPicker />
         <ModeChips />
-        <InterestsChecklist />
         <TimeChips />
-        <button
-          type="button"
-          className="gen-btn"
-          id="genBtn"
-          onClick={() => {
-            const generated = plan.applyPlanPatch({ banned: {}, planned: true, describeNote: '', pendingCapNote: '' });
-            plan.showToast(
-              `Loop generated — ${generated.stops.length} stops, back by ${fmtClock(startMinutes(state.startTime) + generated.totalMins + state.extra)}`,
-            );
-            if (plan.sheetState === 'expanded') plan.setSheetState('peek');
-            if (window.matchMedia?.('(min-width: 1024px)').matches) {
-              plan.goToStops();
-            } else {
-              window.setTimeout(() => {
-                document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-              }, 60);
-            }
-          }}
-        >
-          <span>{t('generate')}</span> →
-        </button>
-        <StartRouteBar />
       </div>
-      <button
-        type="button"
-        className="see-stops-row"
-        id="seeStopsRow"
-        hidden={!route.stops.length}
-        onClick={plan.goToStops}
-      >
-        See the stops · <span id="seeStopsCount">{route.stops.length}</span> <span aria-hidden="true">→</span>
-      </button>
       <div className="sheet-more" id="sheetMore">
         <TimeSlider />
-        <DescribeBox />
+        <InterestsChecklist />
         <PacePaidControls />
-        <button
-          type="button"
-          className="shuffle-btn"
-          id="shuffleBtn"
-          onClick={() => {
-            plan.applyPlanPatch({ shuffle: state.shuffle + 1, banned: {} });
-            plan.showToast('New variation generated');
-          }}
-        >
-          ↻ <span>{t('shuffle')}</span>
-        </button>
+        <DescribeBox />
         <p className="hint" style={{ textAlign: 'center' }}>
           <span>{t('settingsHint')}</span> →{' '}
           <button
@@ -174,11 +146,54 @@ export default function App() {
           </button>
         </p>
       </div>
+      <button
+        type="button"
+        className="gen-btn"
+        id="genBtn"
+        onClick={() => {
+          const generated = plan.applyPlanPatch({ banned: {}, planned: true, describeNote: '', pendingCapNote: '' });
+          plan.showToast(
+            `Loop generated — ${generated.stops.length} stops, back by ${fmtClock(startMinutes(state.startTime) + generated.totalMins + state.extra)}`,
+          );
+          if (plan.sheetState === 'expanded') plan.setSheetState('peek');
+          if (window.matchMedia?.('(min-width: 1024px)').matches) {
+            setDeskTab('stops');
+            plan.goToStops();
+          } else {
+            window.setTimeout(() => {
+              document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 60);
+          }
+        }}
+      >
+        <span>{t('generate')}</span> →
+      </button>
+      <button
+        type="button"
+        className="see-stops-row"
+        id="seeStopsRow"
+        hidden={!route.stops.length}
+        onClick={plan.goToStops}
+      >
+        See the stops · <span id="seeStopsCount">{route.stops.length}</span> <span aria-hidden="true">→</span>
+      </button>
     </section>
   );
 
   const below = (
     <main className="below" id="below">
+      <StartRouteBar />
+      <button
+        type="button"
+        className="shuffle-btn"
+        id="shuffleBtn"
+        onClick={() => {
+          plan.applyPlanPatch({ shuffle: state.shuffle + 1, banned: {} });
+          plan.showToast('New variation generated');
+        }}
+      >
+        ↻ <span>{t('shuffle')}</span>
+      </button>
       {!isDesktop ? <OnRouteMode /> : null}
       <Itinerary />
     </main>
@@ -305,8 +320,14 @@ export default function App() {
       </section>
       <div ref={setPhoneBelowTarget} />
 
-      {isDesktop && deskTarget ? createPortal(sheet, deskTarget) : phoneSheetTarget ? createPortal(sheet, phoneSheetTarget) : null}
-      {isDesktop && deskTarget ? createPortal(below, deskTarget) : phoneBelowTarget ? createPortal(below, phoneBelowTarget) : null}
+      {isDesktop && deskTarget
+        ? deskTab === 'plan'
+          ? createPortal(sheet, deskTarget)
+          : createPortal(below, deskTarget)
+        : phoneSheetTarget
+          ? createPortal(sheet, phoneSheetTarget)
+          : null}
+      {!isDesktop && phoneBelowTarget ? createPortal(below, phoneBelowTarget) : null}
 
       <SettingsModal />
       <PremiumScreen />

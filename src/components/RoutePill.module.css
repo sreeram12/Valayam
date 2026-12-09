@@ -6,6 +6,11 @@
   :global(.route-pill) #routeName{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
   @media(max-width:640px){:global(.route-pill){font-size:12px;padding:8px 12px;gap:5px}}
   :global(.route-pill) b{font-weight:700}
+  :global(.route-pill) :global(#pillBackBy){color:var(--sun)}
+  /* In dark scheme the pill flips to a light surface, where the dark
+     scheme's light-amber --sun would wash out — use the light scheme's
+     deeper amber there instead. */
+  @media(prefers-color-scheme:dark){:global(.route-pill) :global(#pillBackBy){color:#b97a1a}}
   :global(.route-pill) :global(.pill-sep){opacity:.5}
   :global(.route-pill) :global(.pill-dist){display:none}
   :global(.stats) :global(.stat):nth-child(5),:global(.stats) :global(.stat):nth-child(6){display:none}

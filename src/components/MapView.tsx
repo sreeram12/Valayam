@@ -10,9 +10,10 @@ import styles from './MapView.module.css';
 void styles;
 
 const FOCUS_ZOOM = 15;
-// CARTO Positron basemap (keyless public style). Tiles, glyphs and sprites
-// are served from tiles.basemaps.cartocdn.com; see vercel.json CSP.
-const STYLE_URL = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
+// OpenFreeMap "Liberty" basemap (free, keyless, no request limits,
+// commercial use allowed). Style, tiles, glyphs and sprites are all
+// served from tiles.openfreemap.org; see vercel.json CSP.
+const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const ACCENT = '#0e7c66';
 
 function webglSupported(): boolean {

@@ -208,6 +208,9 @@ export function PlanProvider({ children }: { children: ReactNode }) {
 
   const goToStops = useCallback(() => {
     if (isDesktopLayout()) {
+      // The desktop sidebar has real Plan/Stops tabs (state lives in App);
+      // ask it to show the Stops tab. Phone ignores this event.
+      window.dispatchEvent(new CustomEvent('valayam:show-stops'));
       const timeline = document.getElementById('timeline');
       const scroller = document.getElementById('deskScroll');
       if (timeline && scroller) {

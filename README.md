@@ -65,9 +65,9 @@ separate storage.
 - The map is **stock MapLibre GL from npm** (`maplibre-gl`, pinned in
   `package.json` / `package-lock.json`), imported by
   `src/components/MapView.tsx` together with its bundled CSS. The basemap is
-  the keyless CARTO Positron style
-  (`https://basemaps.cartocdn.com/gl/positron-gl-style/style.json`; tiles,
-  glyphs and sprites served from `tiles.basemaps.cartocdn.com`). The
+  the keyless OpenFreeMap "Liberty" style
+  (`https://tiles.openfreemap.org/styles/liberty`; style, tiles, glyphs
+  and sprites all served from `tiles.openfreemap.org`). The
   previous Meta artifact map runtime that shipped under `public/vendor/`
   has been removed — it only painted tiles inside Muse's artifact hosting.
 - `src/types.ts` — the domain model (Place, StartingPoint, City, Mode, Pace,
@@ -137,7 +137,7 @@ localStorage. A user-facing privacy note ships with the public launch.
   permissions policy (geolocation for the app itself only) and framing
   protection. The Content-Security-Policy ships in **Report-Only** mode
   first: watch a real browser session for violations (the map's style,
-  tile, glyph and sprite hosts are the CARTO basemap hosts listed above),
+  tile, glyph and sprite hosts are the OpenFreeMap hosts listed above),
   then switch the header key to `Content-Security-Policy` to enforce it.
 - Run `npm audit` before launch and keep Dependabot (configured in
   `.github/dependabot.yml`) enabled; the production dependency surface is
