@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import * as maplibregl from 'maplibre-gl';
 
-// MapLibre v6 resolves its worker as a sibling file of the bundled
-// module at runtime; Vite's bundle has no such sibling, so the worker
-// request 404s and the map never finishes loading. The worker is
-// copied into /maplibre/ at build time (scripts/copy-maplibre-worker.mjs
-// via the prebuild hook) — point MapLibre at it explicitly.
-maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
+// NOTE: maplibregl.setWorkerUrl is called inside the mount effect
+// below, not at module scope — Rollup tree-shakes a top-level call
+// whose result is unused, which silently removed it from the bundle
+// once before (the map then never loads: MapLibre v6 resolves its
+// worker as a sibling of the bundled module, that file 404s, and no
+// tile is ever parsed). scripts/assert-bundle.mjs guards the build.
 import type { Feature, LineString, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { detailedCoords } from '../engine/geo';
@@ -68,6 +68,9 @@ export default function MapView() {
     let map: maplibregl.Map | null = null;
     let destroyed = false;
     try {
+      // The worker file is copied into /maplibre/ at build time
+      // (scripts/copy-maplibre-worker.mjs via the prebuild hook).
+      maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
       map = new maplibregl.Map({
         container: mapElement,
         style: STYLE_URL,

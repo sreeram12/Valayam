@@ -21,7 +21,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "prebuild": "node scripts/copy-maplibre-worker.mjs",
-    "predev": "node scripts/copy-maplibre-worker.mjs"
+    "predev": "node scripts/copy-maplibre-worker.mjs",
+    "postbuild": "node scripts/assert-bundle.mjs"
   },
   "type": "module",
   "version": "0.1.0"

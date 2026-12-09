@@ -1,7 +1,7 @@
   :global(.map-layer){position:absolute;inset:0}
-  :global(.map-layer) #map{position:absolute;inset:0;width:100%;height:100%;background:#e6ebe7}
-  #mapFallback{display:none;position:absolute;inset:0;padding:110px 16px 16px;overflow:auto;background:var(--surface)}
-  #mapFallback svg{width:100%;height:auto;display:block}
+  :global(.map-layer) :global(#map){position:absolute;inset:0;width:100%;height:100%;background:#e6ebe7}
+  :global(#mapFallback){display:none;position:absolute;inset:0;padding:110px 16px 16px;overflow:auto;background:var(--surface)}
+  :global(#mapFallback) svg{width:100%;height:auto;display:block}
   :global(.pin){width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   :global(.pin--on){background:var(--ink);transform:scale(1.15)}
   :global(.pin--start){background:var(--sun)}

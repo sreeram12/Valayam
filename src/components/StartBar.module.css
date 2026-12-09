@@ -8,7 +8,7 @@
   :global(.loc-icon)[aria-pressed="true"]{background:var(--accent);color:#fff}
   :global(.loc-icon):disabled{opacity:.5}
   :global(.icon-float){width:48px;height:48px;min-height:48px;flex:none;border:1px solid var(--line);border-radius:50%;background:var(--surface-trans);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:var(--ink);box-shadow:var(--shadow-sm);display:grid;place-items:center;font-size:18px;padding:0}
-  #globeLang{display:none}
+  :global(#globeLang){display:none}
   :global(.loc-msg){display:none;position:absolute;top:calc(158px + env(safe-area-inset-top,0px));left:12px;right:12px;z-index:29;background:var(--surface-trans);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.45;box-shadow:var(--shadow-sm)}
   :global(.loc-msg):global(.show){display:flex;gap:8px;align-items:center;flex-wrap:wrap}
   :global(.loc-msg) :global(.loc-fallback){border:none;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:7px 12px;font-weight:600;font-size:13px;min-height:36px;flex:none}
