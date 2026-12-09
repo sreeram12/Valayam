@@ -1,11 +1,11 @@
-  :global(.sheet-bottom){position:absolute;left:0;right:0;bottom:0;z-index:28;background:var(--surface-trans);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -8px 32px rgba(19,24,21,.12);padding:4px 20px calc(14px + max(env(safe-area-inset-bottom,0px),0px));max-height:94dvh;overflow-y:auto}
-  @media(min-width:901px){:global(.sheet-bottom){left:16px;right:auto;bottom:16px;width:392px;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);padding-bottom:16px}}
+  :global(.sheet-bottom){position:absolute;left:0;right:0;bottom:0;z-index:28;background:var(--surface-trans);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border-top:1px solid var(--line);border-radius:24px 24px 0 0;box-shadow:0 -8px 32px rgba(19,24,21,.12);padding:4px 20px calc(var(--space-section) + max(env(safe-area-inset-bottom,0px),0px));max-height:94dvh;overflow-y:auto;scroll-padding-bottom:calc(var(--space-section) + max(env(safe-area-inset-bottom,0px),0px))}
+  @media(min-width:901px){:global(.sheet-bottom){left:16px;right:auto;bottom:16px;width:392px;border-radius:24px;border:1px solid var(--line);box-shadow:var(--shadow);padding-bottom:var(--space-section)}}
   :global(.sheet-handle){width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;background:transparent;border:none;min-height:30px;padding:8px 0 2px;color:var(--muted);cursor:grab;touch-action:none}
   :global(.sheet-handle) :global(.grip){width:40px;height:5px;border-radius:99px;background:var(--line);display:block}
   :global(.sheet-handle-row){display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:500;color:var(--muted)}
-  :global(.sheet-handle) :global(.chev){font-size:12px;transition:transform .25s}
+  :global(.sheet-handle) :global(.chev){font-size:12px;line-height:1;display:inline-flex;align-items:center;transition:transform .25s}
   :global(.sheet-bottom):global(.expanded) :global(.chev){transform:rotate(180deg)}
-  :global(.sheet-handle-label){font-size:12.5px;font-weight:500}
+  :global(.sheet-handle-label){font-size:12.5px;font-weight:500;line-height:1.2}
   /* ===== Minimized sheet state: slim bar, map fully visible ===== */
   :global(.sheet-bottom):global(.snapping){transition:transform .26s cubic-bezier(.32,.72,.28,1)}
   :global(.sheet-handle-wrap){position:relative}
@@ -19,7 +19,7 @@
      dark wrapper strip can appear below the bar on device. */
   :global(.sheet-bottom):global(.minimized){height:calc(60px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));max-height:calc(60px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));overflow:hidden;padding:4px 16px max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
   @media(min-width:901px){:global(.sheet-bottom):global(.minimized){height:60px;max-height:60px;padding:4px 16px 0}}
-  :global(.sheet-bottom):global(.minimized) :global(.sheet-peek),:global(.sheet-bottom):global(.minimized) :global(.sheet-more){display:none!important}
+  :global(.sheet-bottom):global(.minimized) :global(.sheet-quick),:global(.sheet-bottom):global(.minimized) :global(.sheet-controls){display:none!important}
   :global(.sheet-bottom):global(.minimized) :global(.sheet-min-btn){display:none}
   :global(.sheet-bottom):global(.minimized) :global(.sheet-handle){min-height:0;height:52px;padding:2px 0 0;cursor:pointer;align-items:stretch;justify-content:center;gap:5px}
   :global(.sheet-bottom):global(.minimized) :global(.sheet-handle) :global(.grip){align-self:center}
@@ -29,13 +29,16 @@
   :global(.sheet-bottom):global(.minimized) :global(.chev){flex:none}
   :global(.sheet-mini-meta){display:none}
   :global(.sheet-bottom):global(.minimized) :global(.sheet-mini-meta){display:block;flex:none;font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap}
-  :global(.group){margin-bottom:11px}
-  :global(.group):last-of-type{margin-bottom:10px}
+  :global(.group){margin-bottom:var(--space-section)}
+  :global(.group):last-of-type{margin-bottom:var(--space-section)}
   /* ===== Sheet navigation chrome: Plan and Stops as named destinations ===== */
   :global(.sheet-stops-btn){display:none}
   :global(.see-stops-row){display:none}
   :global(.stops-bar){display:none}
   @media(max-width:1023.98px){
+    /* Quick-start first (Option A): in peek the full controls stay
+       hidden behind Customise; expanding the sheet reveals them. */
+    :global(.sheet-bottom):global(.peek) :global(.sheet-controls){display:none}
     :global(.sheet-handle-wrap){position:sticky;top:0;z-index:6;background:var(--surface-trans);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}
     :global(.sheet-bottom):global(.minimized) :global(.sheet-handle-wrap){display:flex;align-items:center;gap:10px}
     :global(.sheet-bottom):global(.minimized) :global(.sheet-handle){flex:1 1 auto;min-width:0}

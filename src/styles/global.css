@@ -3,6 +3,9 @@
     --line:rgba(28,36,32,.10); --accent:#0b6b4f; --accent-ink:#ffffff; --accent-soft:rgba(11,107,79,.10);
     --chip:#efe9db; --sun:#b97a1a; --shadow:0 12px 32px rgba(28,36,32,.14),0 2px 8px rgba(28,36,32,.06); --shadow-sm:0 4px 16px rgba(28,36,32,.10);
     --radius:20px; color-scheme:light dark;
+    /* Spacing rhythm for the Plan sheet: one section gap, one
+       label-to-control gap, one card padding, used everywhere. */
+    --space-section:20px; --space-label:8px; --space-card:14px;
   }
   @media (prefers-color-scheme: dark){
     :root{ --bg:#0d100e; --surface:#161a17; --surface-trans:rgba(22,26,23,.94); --ink:#edf1ec; --muted:#9dab9f; --faint:#71806f;
@@ -16,8 +19,8 @@
   button{cursor:pointer;min-height:40px}
   .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .field{margin-bottom:18px}
-  .field>label,.field .flabel{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;text-transform:none;margin-bottom:8px}
-  .hint{font-size:12.5px;color:var(--muted);margin-top:7px;line-height:1.45}
+  .field{margin-bottom:var(--space-section)}
+  .field>label,.field .flabel{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;text-transform:none;margin-bottom:var(--space-label)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:var(--space-label);line-height:1.45}
   select,.time-input{font:inherit}
   @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}

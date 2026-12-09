@@ -11,6 +11,10 @@
   /* chips rows: single scrollable row, no wrap, no overflow past viewport */
   :global(.scroll-row){display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
   :global(.scroll-row)::-webkit-scrollbar{display:none}
+  /* End spacer: trailing padding is unreliable inside scroll
+     containers, so the last chip gets real breathing room from a
+     flex spacer instead of sitting clipped against the sheet edge. */
+  :global(.scroll-row)::after{content:"";flex:none;width:var(--space-label)}
   :global(.chip){flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:500;font-size:13.5px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
   :global(.chip) :global(.dot){display:none}
   :global(.chip)[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}

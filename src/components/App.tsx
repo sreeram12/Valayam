@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CITIES, MODES } from '../data/cities';
 import { fmtClock, fmtDur, startMinutes } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
+import { firstScreenMode, useLocationPermission } from '../state/useLocationPermission';
 import CityPicker from './CityPicker';
 import DescribeBox from './DescribeBox';
 import InterestsChecklist from './InterestsChecklist';
@@ -13,6 +14,7 @@ import OnRouteMode from './OnRouteMode';
 import PacePaidControls from './PacePaidControls';
 import PersonalStarts from './PersonalStarts';
 import PremiumScreen from './PremiumScreen';
+import QuickStart from './QuickStart';
 import RoutePill from './RoutePill';
 import SettingsModal from './SettingsModal';
 import SheetNav from './SheetNav';
@@ -92,6 +94,31 @@ export default function App() {
   };
   const [deskTab, setDeskTab] = useState<'plan' | 'stops'>('plan');
 
+  // Location-permission-aware first screen: when permission is already
+  // granted we silently run the normal 📍 locate flow once on load (no
+  // prompt appears — permission is already given), so the quick-start
+  // card opens on the GPS city/start. Without granted permission the
+  // card leads with the city picker instead; geolocation is never
+  // requested on load in that case.
+  const permission = useLocationPermission();
+  const hasGpsFix = !!state.customStart && !state.customStartId;
+  const cityFirst = firstScreenMode(permission, hasGpsFix) === 'city-first';
+  const interactedRef = useRef(false);
+  const autoLocatedRef = useRef(false);
+  const { requestMyLocation } = plan;
+  useEffect(() => {
+    if (permission !== 'granted' || autoLocatedRef.current || interactedRef.current) return;
+    autoLocatedRef.current = true;
+    requestMyLocation();
+  }, [permission, requestMyLocation]);
+
+  // One Surprise handler shared by the quick-start preset and the
+  // Stops-view shuffle button — same context action, same toast.
+  const surpriseMe = () => {
+    plan.applyPlanPatch({ shuffle: state.shuffle + 1, banned: {} });
+    plan.showToast('New variation generated');
+  };
+
   // PlanContext.goToStops() asks for the Stops view via this event so the
   // desktop sidebar can switch to its (real) Stops tab; on phone the event
   // is a no-op because there is no tab state.
@@ -124,12 +151,11 @@ export default function App() {
       aria-label="Trip setup"
     >
       <SheetNav />
-      <div className="sheet-peek">
-        <CityPicker />
+      <QuickStart cityFirst={cityFirst} onSurprise={surpriseMe} />
+      <div className="sheet-controls" id="sheetMore">
+        {cityFirst ? null : <CityPicker />}
         <ModeChips />
         <TimeChips />
-      </div>
-      <div className="sheet-more" id="sheetMore">
         <TimeSlider />
         <InterestsChecklist />
         <PacePaidControls />
@@ -183,15 +209,7 @@ export default function App() {
   const below = (
     <main className="below" id="below">
       <StartRouteBar />
-      <button
-        type="button"
-        className="shuffle-btn"
-        id="shuffleBtn"
-        onClick={() => {
-          plan.applyPlanPatch({ shuffle: state.shuffle + 1, banned: {} });
-          plan.showToast('New variation generated');
-        }}
-      >
+      <button type="button" className="shuffle-btn" id="shuffleBtn" onClick={surpriseMe}>
         ↻ <span>{t('shuffle')}</span>
       </button>
       {!isDesktop ? <OnRouteMode /> : null}
@@ -202,7 +220,15 @@ export default function App() {
   const backBy = fmtClock(startMinutes(state.startTime) + route.totalMins + state.extra);
 
   return (
-    <div className={`app${sideCollapsed ? ' side-collapsed' : ''} ${styles.modRoot}`}>
+    <div
+      className={`app${sideCollapsed ? ' side-collapsed' : ''} ${styles.modRoot}`}
+      onPointerDownCapture={() => {
+        interactedRef.current = true;
+      }}
+      onKeyDownCapture={() => {
+        interactedRef.current = true;
+      }}
+    >
       <header className="sr-only">
         <h1>City Exploration App</h1>
         <a className="visually-hidden" href="#results">

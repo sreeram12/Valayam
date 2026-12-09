@@ -25,8 +25,11 @@
     :global(.desk-scroll) :global(.loc-msg){position:static;margin-top:8px}
     :global(.desk-scroll) :global(.sheet-bottom){position:static;width:auto;height:auto;max-height:none;overflow:visible;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:none;border-radius:0;box-shadow:none;padding:0}
     :global(.desk-scroll) :global(.sheet-handle-wrap),:global(.desk-scroll) :global(.sheet-min-btn){display:none!important}
-    :global(.desk-scroll) :global(.sheet-peek){display:block!important}
-    :global(.desk-scroll) :global(.sheet-more){display:block!important;border-top:1px solid var(--line)}
+    /* Quick-start first (Option A) on desktop too: the Plan tab opens
+       on the quick-start card; the full controls appear when the sheet
+       is expanded via Customise. */
+    :global(.desk-scroll) :global(.sheet-controls){display:none}
+    :global(.desk-scroll) :global(.sheet-bottom):global(.expanded) :global(.sheet-controls){display:block;border-top:1px solid var(--line);margin-top:var(--space-section);padding-top:var(--space-section)}
     :global(.desk-scroll) :global(.below){max-width:none;margin:0;padding:4px 0 0}
     :global(.desk-scroll) :global(.stops-bar),:global(.desk-scroll) :global(.see-stops-row){display:none!important}
     :global(.route-pill){left:16px;top:16px}

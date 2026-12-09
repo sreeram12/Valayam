@@ -1,5 +1,5 @@
   /* city + interests: summary rows styled as prominent field cards (icon, stacked label over value, chevron) */
-  :global(.int-summary){width:100%;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);color:var(--ink);min-height:56px;padding:10px 14px;text-align:left;cursor:pointer}
+  :global(.int-summary){width:100%;display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);color:var(--ink);min-height:56px;padding:10px var(--space-card);text-align:left;cursor:pointer}
   :global(.int-summary-icon){width:28px;height:28px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--accent)}
   :global(.int-summary-icon) svg{width:24px;height:24px;flex:none}
   :global(.int-summary-text){flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;text-align:left}
@@ -7,7 +7,7 @@
   :global(.int-summary-val){font-size:15.5px;font-weight:600;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   :global(.int-chev){flex:none;color:var(--muted);font-size:13px;transition:transform .2s}
   :global(.int-summary):global(.open) :global(.int-chev){transform:rotate(180deg)}
-  :global(.int-panel){margin-top:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);padding:2px 14px 4px}
+  :global(.int-panel){margin-top:var(--space-label);background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-sm);padding:2px var(--space-card) 4px}
   :global(.int-panel)[hidden]{display:none}
   :global(.int-row){width:100%;display:flex;align-items:center;gap:10px;background:transparent;border:none;border-bottom:1px solid var(--line);color:var(--muted);min-height:46px;padding:11px 2px;text-align:left;font-size:14.5px;font-weight:500}
   :global(.int-row-name){flex:1;min-width:0}

@@ -66,15 +66,15 @@ describe('data integrity vs vanilla js/data.js', () => {
     // exist only in the React dictionaries, English-only for now (other
     // locales fall back to English, as with other long copy).
     const POST_MIGRATION_KEYS = [
-      'addMyStartTitle', 'addStartNote', 'cancel', 'collapseSidebar', 'delete',
+      'addMyStartTitle', 'addStartNote', 'cancel', 'collapseSidebar', 'customise', 'delete',
       'describePh', 'dropPin', 'expandSidebar', 'heard', 'hillsPref',
       'liveWeather', 'mineGroup', 'myStarts', 'nameYourStart', 'noPointYet',
       'noSavedStarts', 'paceDesc_balanced', 'paceDesc_moving', 'paceDesc_stops',
-      'pickPointFirst', 'pinSet', 'planTab', 'saveStart', 'simWeatherNote',
+      'pickPointFirst', 'pinSet', 'planTab', 'recommended', 'saveStart', 'simWeatherNote',
       'startAt', 'startDeleted', 'startName', 'startNamePh', 'startSaved',
       'startingPoint', 'tapAgainDelete', 'tooFarStart', 'tooFarStart2',
       'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi',
-      'useMyLocation', 'useStart', 'whereIsIt',
+      'useMyLocation', 'useStart', 'whereExploring', 'whereIsIt',
     ];
     const reactI18N = JSON.parse(JSON.stringify(I18N)) as Record<string, Record<string, string>>;
     for (const key of POST_MIGRATION_KEYS) delete reactI18N.en[key];
