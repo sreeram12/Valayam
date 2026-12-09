@@ -60,7 +60,25 @@ describe('data integrity vs vanilla js/data.js', () => {
   });
 
   it('deep-matches the i18n dictionaries', () => {
-    expect(JSON.parse(JSON.stringify(I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.I18N)));
+    // Post-migration additions: components built during the React port
+    // referenced these keys but no dictionary ever defined them, so the
+    // raw key names rendered on screen (e.g. "paceDesc_balanced"). They
+    // exist only in the React dictionaries, English-only for now (other
+    // locales fall back to English, as with other long copy).
+    const POST_MIGRATION_KEYS = [
+      'addMyStartTitle', 'addStartNote', 'cancel', 'collapseSidebar', 'delete',
+      'describePh', 'dropPin', 'expandSidebar', 'heard', 'hillsPref',
+      'liveWeather', 'mineGroup', 'myStarts', 'nameYourStart', 'noPointYet',
+      'noSavedStarts', 'paceDesc_balanced', 'paceDesc_moving', 'paceDesc_stops',
+      'pickPointFirst', 'pinSet', 'planTab', 'saveStart', 'simWeatherNote',
+      'startAt', 'startDeleted', 'startName', 'startNamePh', 'startSaved',
+      'startingPoint', 'tapAgainDelete', 'tooFarStart', 'tooFarStart2',
+      'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi',
+      'useMyLocation', 'useStart', 'whereIsIt',
+    ];
+    const reactI18N = JSON.parse(JSON.stringify(I18N)) as Record<string, Record<string, string>>;
+    for (const key of POST_MIGRATION_KEYS) delete reactI18N.en[key];
+    expect(reactI18N).toEqual(JSON.parse(JSON.stringify(vanilla.I18N)));
     expect(JSON.parse(JSON.stringify(CAT_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.CAT_I18N)));
     expect(JSON.parse(JSON.stringify(MODE_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.MODE_I18N)));
     expect(JSON.parse(JSON.stringify(PACE_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.PACE_I18N)));

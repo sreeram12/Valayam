@@ -12,7 +12,7 @@ void styles;
 const FOCUS_ZOOM = 15;
 // CARTO Positron basemap (keyless public style). Tiles, glyphs and sprites
 // are served from tiles.basemaps.cartocdn.com; see vercel.json CSP.
-const STYLE_URL = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+const STYLE_URL = 'https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json';
 const ACCENT = '#0e7c66';
 
 function webglSupported(): boolean {
@@ -72,17 +72,37 @@ export default function MapView() {
       return;
     }
     mapInstanceRef.current = map;
-    map.on('error', () => {
-      if (!destroyed && !mapLoadedRef.current) setFallback(routeRef.current);
+    // MapLibre reports recoverable problems (a missing glyph range, one
+    // failed tile) through the same 'error' event as fatal ones, so an
+    // error must NOT tear the map down — an earlier version did exactly
+    // that and showed the fallback diagram everywhere. Record the first
+    // error on the container for diagnosis and keep going; the diagram
+    // is only for no-WebGL, a constructor throw, or a style that never
+    // finishes loading at all.
+    map.on('error', (event) => {
+      if (!mapElement.dataset.mapError) {
+        const message = event?.error?.message ?? 'unknown map error';
+        mapElement.dataset.mapError = String(message).slice(0, 200);
+      }
     });
+    const loadTimeout = window.setTimeout(() => {
+      if (!destroyed && !mapLoadedRef.current) setFallback(routeRef.current);
+    }, 12000);
     map.on('load', () => {
       mapLoadedRef.current = true;
+      window.clearTimeout(loadTimeout);
+      // Explicitly on (they are defaults) so no handler state can
+      // silently leave the map un-zoomable.
+      map?.touchZoomRotate.enable();
+      map?.dragPan.enable();
+      map?.scrollZoom.enable();
     });
     if (window.innerWidth >= 1024) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
     }
     return () => {
       destroyed = true;
+      window.clearTimeout(loadTimeout);
       mapLoadedRef.current = false;
       markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];

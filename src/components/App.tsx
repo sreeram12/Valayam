@@ -70,6 +70,26 @@ export default function App() {
   const [phoneSheetTarget, setPhoneSheetTarget] = useState<HTMLElement | null>(null);
   const [phoneBelowTarget, setPhoneBelowTarget] = useState<HTMLElement | null>(null);
   const [sideCollapsed, setSideCollapsed] = useState(false);
+  // Desktop sidebar width: null = stylesheet default (400px, 440px on
+  // very wide screens). Dragging the edge sets an explicit width that
+  // persists on this device; double-clicking the edge resets it.
+  const [sideWidth, setSideWidth] = useState<number | null>(() => {
+    try {
+      const saved = Number(window.localStorage.getItem('loop.sidebarWidth.v1'));
+      return saved >= 320 && saved <= 720 ? saved : null;
+    } catch {
+      return null;
+    }
+  });
+  const applySideWidth = (width: number | null) => {
+    setSideWidth(width);
+    try {
+      if (width == null) window.localStorage.removeItem('loop.sidebarWidth.v1');
+      else window.localStorage.setItem('loop.sidebarWidth.v1', String(Math.round(width)));
+    } catch {
+      // Private mode etc. — the width just won't persist.
+    }
+  };
   const [deskTab, setDeskTab] = useState<'plan' | 'stops'>('plan');
 
   useEffect(() => {
@@ -175,7 +195,12 @@ export default function App() {
         </a>
       </header>
 
-      <aside className="desk-sidebar" id="deskSidebar" aria-label="Planner sidebar">
+      <aside
+        className="desk-sidebar"
+        id="deskSidebar"
+        aria-label="Planner sidebar"
+        style={sideWidth != null && !sideCollapsed ? { width: sideWidth } : undefined}
+      >
         <div className="desk-chrome">
           <button
             type="button"
@@ -233,6 +258,41 @@ export default function App() {
             {route.stops.length ? `${plan.fmtDist(route.distKm)} · back ${backBy}` : ''}
           </span>
         </button>
+        <div
+          className="desk-resize"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          title="Drag to resize · double-click to reset"
+          tabIndex={0}
+          onPointerDown={(event) => {
+            const handle = event.currentTarget;
+            const aside = handle.parentElement;
+            if (!aside) return;
+            const startX = event.clientX;
+            const startWidth = aside.getBoundingClientRect().width;
+            handle.setPointerCapture(event.pointerId);
+            const onMove = (move: PointerEvent) => {
+              applySideWidth(Math.min(720, Math.max(320, startWidth + move.clientX - startX)));
+            };
+            const onUp = () => {
+              handle.removeEventListener('pointermove', onMove);
+              handle.removeEventListener('pointerup', onUp);
+              handle.removeEventListener('pointercancel', onUp);
+            };
+            handle.addEventListener('pointermove', onMove);
+            handle.addEventListener('pointerup', onUp);
+            handle.addEventListener('pointercancel', onUp);
+          }}
+          onDoubleClick={() => applySideWidth(null)}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            event.preventDefault();
+            const aside = event.currentTarget.parentElement;
+            const current = sideWidth ?? (aside ? aside.getBoundingClientRect().width : 400);
+            applySideWidth(Math.min(720, Math.max(320, current + (event.key === 'ArrowRight' ? 16 : -16))));
+          }}
+        />
       </aside>
 
       <section className="stage" aria-label="Map and planner">
