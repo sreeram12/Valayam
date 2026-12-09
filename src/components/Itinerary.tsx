@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { CATS, CITIES, MODES } from '../data/cities';
 import { catCounts, catFit, fillerCats, FAR_HINTS } from '../engine/categories';
 import { fmtClock, fmtCost, fmtDist, fmtDistAlt, fmtDur, fmtTypical, startMinutes } from '../engine/format';
+import { formatTemp } from '../engine/units';
 import { currentStart } from '../engine/geo';
 import { weatherSpeedFactor } from '../engine/weather';
 import { usePlan } from '../state/PlanContext';
@@ -213,7 +214,7 @@ export default function Itinerary() {
   const condCards = [
     {
       k: `Weather · ${weather.source}`,
-      v: `${weather.label}${weather.temp != null ? ` · ${Math.round(weather.temp)}°C · wind ${Math.round(weather.windKmh ?? 0)} km/h` : ''}`,
+      v: `${weather.label}${weather.temp != null ? ` · ${formatTemp(weather.temp, state.tempUnit)} · wind ${state.unit === 'mi' ? `${Math.round((weather.windKmh ?? 0) * 0.621371)} mph` : `${Math.round(weather.windKmh ?? 0)} km/h`}` : ''}`,
       d: weatherWarn
         ? `Rain/wind applied: exposed viewpoint & waterfront stops penalised, sheltered stops favoured, travel slowed (${Math.round(weatherSpeedFactor(state, state.mode) * 100)}% speed).`
         : 'No weather penalty applied to this loop.',

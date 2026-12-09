@@ -61,21 +61,15 @@ separate storage.
 ## Project structure
 
 - `index.html` — the Vite entry: a `#root` div plus the module script to
-  `src/main.tsx`. The two vendor JS files and the MapLibre CSS are loaded as
-  classic tags **before** the app bundle, exactly as the vanilla app loaded
-  them.
-- `public/vendor/maplibre-gl.css` / `public/vendor/maplibre-gl.js` — the map
-  library, served verbatim (Vite copies `public/` untouched). The JS is the
-  HatchMaps runtime bundle, which embeds MapLibre GL — not stock MapLibre.
-  SHA-256 (Dec 8, 2026; treat any change as a reviewed dependency update):
-  `maplibre-gl.js` ae01c9dc29abfde76f8070251bd56d53169288fae31bcc5d1f21839ef9ffe642 ·
-  `maplibre-gl.css` 768b9ff0c135536afbbee9f20232ac261e8b2b89ce60a29f838024be9dd172e3 ·
-  `map-helpers.js` dd16571d06a2cd9b0e0ffe8b3546010cae95c0ec0bedee960bea91ddccbdbe18.
-  Long-term, replacing this bundle with stock MapLibre GL from npm (pinned
-  and lockfile-covered) is the cleaner supply-chain posture.
-- `public/vendor/map-helpers.js` — the MapHelpers wrapper the app mounts maps
-  through (`MapHelpers.mountPlaceListMap`); its global is declared in
-  `src/types/globals.d.ts`.
+  `src/main.tsx`.
+- The map is **stock MapLibre GL from npm** (`maplibre-gl`, pinned in
+  `package.json` / `package-lock.json`), imported by
+  `src/components/MapView.tsx` together with its bundled CSS. The basemap is
+  the keyless CARTO Positron style
+  (`https://basemaps.cartocdn.com/gl/positron-gl-style/style.json`; tiles,
+  glyphs and sprites served from `tiles.basemaps.cartocdn.com`). The
+  previous Meta artifact map runtime that shipped under `public/vendor/`
+  has been removed — it only painted tiles inside Muse's artifact hosting.
 - `src/types.ts` — the domain model (Place, StartingPoint, City, Mode, Pace,
   PlanState, PlannedRoute, …).
 - `src/data/cities.ts` — the data literals as typed TS: categories, modes,
@@ -142,12 +136,12 @@ localStorage. A user-facing privacy note ships with the public launch.
 - `vercel.json` sets HSTS, `nosniff`, a strict referrer policy, a
   permissions policy (geolocation for the app itself only) and framing
   protection. The Content-Security-Policy ships in **Report-Only** mode
-  first: watch a real browser session for violations (the map runtime's
-  tile hosts live inside the vendor bundle), then switch the header key to
-  `Content-Security-Policy` to enforce it.
+  first: watch a real browser session for violations (the map's style,
+  tile, glyph and sprite hosts are the CARTO basemap hosts listed above),
+  then switch the header key to `Content-Security-Policy` to enforce it.
 - Run `npm audit` before launch and keep Dependabot (configured in
   `.github/dependabot.yml`) enabled; the production dependency surface is
-  just react / react-dom / scheduler.
+  react / react-dom / scheduler plus maplibre-gl.
 
 ## Exports
 

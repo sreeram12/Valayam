@@ -1,4 +1,4 @@
-import { browserLocales, detectLocaleUnit } from '../engine/units';
+import { browserLocales, detectLocaleTempUnit, detectLocaleUnit } from '../engine/units';
 import type { PlanState } from '../types';
 
 export function nextFullHour(): string {
@@ -15,6 +15,7 @@ export function createDefaultPlanState(): PlanState {
     minutes: 90,
     pace: 'balanced',
     unit: detectLocaleUnit(browserLocales()),
+    tempUnit: detectLocaleTempUnit(browserLocales()),
     unitManual: false,
     unitSource: 'locale',
     unitCountry: null,

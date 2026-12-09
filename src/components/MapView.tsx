@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { CITIES } from '../data/cities';
+import * as maplibregl from 'maplibre-gl';
+import type { Feature, LineString, Point } from 'geojson';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import { detailedCoords } from '../engine/geo';
 import { usePlan } from '../state/PlanContext';
 import type { PlannedRoute } from '../types';
@@ -8,111 +10,219 @@ import styles from './MapView.module.css';
 void styles;
 
 const FOCUS_ZOOM = 15;
+// CARTO Positron basemap (keyless public style). Tiles, glyphs and sprites
+// are served from tiles.basemaps.cartocdn.com; see vercel.json CSP.
+const STYLE_URL = 'https://basemaps.cartocdn.com/gl/positron-gl-style/style.json';
+const ACCENT = '#0e7c66';
+
+function webglSupported(): boolean {
+  try {
+    const canvas = document.createElement('canvas');
+    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
+  } catch {
+    return false;
+  }
+}
+
+function itineraryRows(): HTMLElement[] {
+  return Array.prototype.slice.call(
+    document.querySelectorAll('#timeline .tl-item[data-stop]'),
+  ) as HTMLElement[];
+}
+
+function highlightRow(index: number | null, scroll: boolean) {
+  const rows = itineraryRows();
+  rows.forEach((row, i) => row.classList.toggle('map-selected', i === index));
+  if (scroll && index !== null && rows[index]) {
+    rows[index].scrollIntoView({ block: 'nearest' });
+  }
+}
 
 export default function MapView() {
   const { state, route, focus } = usePlan();
   const mapRef = useRef<HTMLDivElement | null>(null);
+  const mapInstanceRef = useRef<maplibregl.Map | null>(null);
+  const markersRef = useRef<maplibregl.Marker[]>([]);
+  const mapLoadedRef = useRef(false);
   const [fallback, setFallback] = useState<PlannedRoute | null>(null);
+  const routeRef = useRef(route);
+  routeRef.current = route;
 
+  // Create the map once. Any failure (no WebGL, constructor throw, style
+  // error before load) falls back to the schematic diagram, as before.
   useEffect(() => {
     const mapElement = mapRef.current;
     if (!mapElement) return;
-    let handle: MapHandle | null = null;
+    if (!webglSupported()) {
+      setFallback(routeRef.current);
+      return;
+    }
+    let map: maplibregl.Map | null = null;
     let destroyed = false;
     try {
-      if (!window.MapHelpers?.mountPlaceListMap) throw new Error('MapHelpers unavailable');
-      const places: MapPlace[] = route.stops.map((stop) => ({
-        label: stop.name,
-        lat: stop.lat,
-        lng: stop.lng,
-        locality: CITIES[state.city].name,
-      }));
-      if (!places.length) throw new Error('no places');
-      const coords = state.realRouteCoords ?? detailedCoords(route);
-      const overlays: unknown[] = [];
-      if (route.stops.length) {
-        overlays.push({
-          id: 'route',
-          data: {
-            type: 'FeatureCollection',
-            features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: coords }, properties: {} }],
-          },
-          layers: [
-            {
-              id: 'route-line',
-              type: 'line',
-              source: 'route',
-              layout: { 'line-cap': 'round', 'line-join': 'round' },
-              paint: { 'line-color': '#e4572e', 'line-width': 4, 'line-opacity': 0.9 },
-            },
-          ],
-        });
-      }
-      if ('custom' in route.start && route.start.custom) {
-        overlays.push({
-          id: 'you',
-          data: {
-            type: 'FeatureCollection',
-            features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [route.start.lng, route.start.lat] }, properties: {} }],
-          },
-          layers: [
-            { id: 'you-halo', type: 'circle', source: 'you', paint: { 'circle-radius': 12, 'circle-color': '#0e7c66', 'circle-opacity': 0.3 } },
-            {
-              id: 'you-dot',
-              type: 'circle',
-              source: 'you',
-              paint: { 'circle-radius': 6.5, 'circle-color': '#0e7c66', 'circle-stroke-color': '#ffffff', 'circle-stroke-width': 2.5 },
-            },
-          ],
-        });
-      }
-      const rows = Array.prototype.slice.call(
-        document.querySelectorAll('#timeline .tl-item[data-stop]'),
-      ) as HTMLElement[];
-      const narrowMap = window.innerWidth < 1024;
-      const mountOptions: MapHelpersMountOptions = {
-        places,
-        rows,
-        baseStyle: 'light',
-        overlays,
-        showNavigationControl: !narrowMap,
-        navigationControlPosition: 'bottom-end',
-        hideNavigationCompass: false,
-        touchZoomRotate: true,
-      };
-      if (focus && typeof focus.lat === 'number' && typeof focus.lng === 'number') {
-        mountOptions.center = { lat: focus.lat, lng: focus.lng };
-        mountOptions.zoom = FOCUS_ZOOM;
-      }
-      mapElement.innerHTML = '';
-      handle = window.MapHelpers.mountPlaceListMap(mapElement, mountOptions, () => {
-        if (!destroyed) setFallback(route);
+      map = new maplibregl.Map({
+        container: mapElement,
+        style: STYLE_URL,
+        center: [routeRef.current.start.lng, routeRef.current.start.lat],
+        zoom: 12,
+        attributionControl: { compact: true },
       });
-      if (!handle) {
-        setFallback(route);
-        return;
-      }
-      setFallback(null);
-      if (focus && handle.selectPlace && typeof focus.index === 'number' && focus.index >= 0) {
-        try {
-          handle.selectPlace(focus.index);
-        } catch {
-          // Marker selection is best-effort, as in the vanilla code.
-        }
-        rows.forEach((row, index) => row.classList.toggle('map-selected', index === focus.index));
-      }
     } catch {
-      setFallback(route);
+      setFallback(routeRef.current);
+      return;
+    }
+    mapInstanceRef.current = map;
+    map.on('error', () => {
+      if (!destroyed && !mapLoadedRef.current) setFallback(routeRef.current);
+    });
+    map.on('load', () => {
+      mapLoadedRef.current = true;
+    });
+    if (window.innerWidth >= 1024) {
+      map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
     }
     return () => {
       destroyed = true;
+      mapLoadedRef.current = false;
+      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current = [];
       try {
-        handle?.destroy?.();
+        map?.remove();
       } catch {
-        // Ignore teardown errors from the vendor runtime.
+        // Ignore teardown errors.
+      }
+      mapInstanceRef.current = null;
+    };
+  }, []);
+
+  // Sync route geometry, the "you" overlay and markers whenever the plan
+  // (or the fetched real-route geometry) changes.
+  useEffect(() => {
+    if (fallback) {
+      // Keep the fallback diagram showing the current route.
+      setFallback(route);
+      return;
+    }
+    const map = mapInstanceRef.current;
+    if (!map) return;
+
+    const applyData = () => {
+      if (!mapInstanceRef.current) return;
+      const coords = state.realRouteCoords ?? detailedCoords(route);
+      const routeGeoJson: Feature<LineString> = {
+        type: 'Feature',
+        geometry: { type: 'LineString', coordinates: coords },
+        properties: {},
+      };
+      const routeSource = map.getSource('route') as maplibregl.GeoJSONSource | undefined;
+      if (routeSource) {
+        routeSource.setData(routeGeoJson);
+      } else {
+        map.addSource('route', { type: 'geojson', data: routeGeoJson });
+        map.addLayer({
+          id: 'route-line',
+          type: 'line',
+          source: 'route',
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ACCENT, 'line-width': 4, 'line-opacity': 0.9 },
+        });
+      }
+
+      const isCustomStart = 'custom' in route.start && route.start.custom;
+      const youGeoJson: Feature<Point> = {
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [route.start.lng, route.start.lat] },
+        properties: {},
+      };
+      const youSource = map.getSource('you') as maplibregl.GeoJSONSource | undefined;
+      if (isCustomStart) {
+        if (youSource) {
+          youSource.setData(youGeoJson);
+        } else {
+          map.addSource('you', { type: 'geojson', data: youGeoJson });
+          map.addLayer({
+            id: 'you-halo',
+            type: 'circle',
+            source: 'you',
+            paint: { 'circle-radius': 12, 'circle-color': ACCENT, 'circle-opacity': 0.3 },
+          });
+          map.addLayer({
+            id: 'you-dot',
+            type: 'circle',
+            source: 'you',
+            paint: {
+              'circle-radius': 6.5,
+              'circle-color': ACCENT,
+              'circle-stroke-color': '#ffffff',
+              'circle-stroke-width': 2.5,
+            },
+          });
+        }
+      } else if (youSource) {
+        youSource.setData({ type: 'FeatureCollection', features: [] });
+      }
+
+      // Rebuild markers: start/finish pin, then one numbered pin per stop.
+      markersRef.current.forEach((marker) => marker.remove());
+      markersRef.current = [];
+      const startElement = document.createElement('div');
+      startElement.className = 'pin pin--start';
+      startElement.textContent = 'S';
+      markersRef.current.push(
+        new maplibregl.Marker({ element: startElement })
+          .setLngLat([route.start.lng, route.start.lat])
+          .addTo(map),
+      );
+      route.stops.forEach((stop, index) => {
+        const element = document.createElement('div');
+        element.className = 'pin';
+        element.textContent = String(index + 1);
+        element.addEventListener('click', () => {
+          markersRef.current.forEach((marker, markerIndex) =>
+            marker.getElement().classList.toggle('pin--on', markerIndex === index + 1),
+          );
+          highlightRow(index, true);
+        });
+        markersRef.current.push(
+          new maplibregl.Marker({ element }).setLngLat([stop.lng, stop.lat]).addTo(map),
+        );
+      });
+
+      if (!focus) {
+        const bounds = coords.reduce(
+          (acc, coord) => acc.extend(coord as [number, number]),
+          new maplibregl.LngLatBounds(coords[0], coords[0]),
+        );
+        map.fitBounds(bounds, { padding: 48, animate: false });
       }
     };
-  }, [route, state.realRouteCoords, state.city, focus]);
+
+    if (mapLoadedRef.current) {
+      applyData();
+    } else {
+      map.once('load', applyData);
+    }
+    // `focus` is only read to decide whether to fit bounds when data is
+    // applied; focus changes themselves are handled by the effect below.
+  }, [route, state.realRouteCoords, fallback]);
+
+  // Focus requests from itinerary-row taps: centre on the stop at zoom 15,
+  // select its pin and highlight its row. The name pill is rendered below
+  // from the same focus state, as before.
+  useEffect(() => {
+    if (!focus || fallback) return;
+    const map = mapInstanceRef.current;
+    if (!map) return;
+    if (typeof focus.lat === 'number' && typeof focus.lng === 'number') {
+      map.easeTo({ center: [focus.lng, focus.lat], zoom: FOCUS_ZOOM });
+    }
+    markersRef.current.forEach((marker, markerIndex) =>
+      marker.getElement().classList.toggle('pin--on', markerIndex === focus.index + 1),
+    );
+    if (typeof focus.index === 'number' && focus.index >= 0) {
+      highlightRow(focus.index, false);
+    }
+  }, [focus, fallback]);
 
   return (
     <div className={`map-layer ${styles.modRoot}`}>

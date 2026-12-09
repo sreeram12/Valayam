@@ -14,7 +14,7 @@ import { fmtClock, fmtDist, fmtDur, startMinutes } from '../engine/format';
 import { currentStart, nearestCityTo, nearestKnownElev } from '../engine/geo';
 import { generateRoute } from '../engine/planner';
 import { checkOverpassBlockages, fetchRealRouting, routingServiceName } from '../engine/routing';
-import { coarseCountryFromCoords, unitForCountry } from '../engine/units';
+import { coarseCountryFromCoords, tempUnitForCountry, unitForCountry } from '../engine/units';
 import { loadLiveWeather } from '../engine/weather';
 import { categoryLabel, modeLabel, paceLabel, translate } from '../i18n';
 import type {
@@ -312,15 +312,24 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const applyAutoUnit = useCallback(
     (lat: number, lng: number) => {
       const current = stateRef.current;
-      if (current.unitManual) return;
       const country = coarseCountryFromCoords(lat, lng);
+      // Temperature follows location even when distance units were set
+      // manually — the manual choice is a distance-only override (a UK
+      // user can pick miles and still gets Celsius).
+      const tempUnit = tempUnitForCountry(country) ?? current.tempUnit;
+      if (current.unitManual) {
+        if (tempUnit !== current.tempUnit || country !== current.unitCountry) {
+          setPlanFields({ tempUnit, unitCountry: country ?? current.unitCountry });
+        }
+        return;
+      }
       const unit = unitForCountry(country);
       if (!unit) return;
       if (current.unit === unit) {
-        setPlanFields({ unitCountry: country ?? current.unitCountry, unitSource: 'location' });
+        setPlanFields({ unitCountry: country ?? current.unitCountry, unitSource: 'location', tempUnit });
         return;
       }
-      const next = { ...current, unit, unitSource: 'location' as const, unitCountry: country };
+      const next = { ...current, unit, tempUnit, unitSource: 'location' as const, unitCountry: country };
       stateRef.current = next;
       setState(next);
       showToast(translate(next.lang, unit === 'mi' ? 'unitsSetMilesLoc' : 'unitsSetKmLoc'));

@@ -7,6 +7,7 @@ export type CityId =
   | 'austin' | 'sandiego';
 export type LocaleCode = 'en' | 'es' | 'fr' | 'de' | 'it' | 'pt' | 'ja' | 'zh';
 export type UnitSystem = 'km' | 'mi';
+export type TempUnit = 'C' | 'F';
 export type PaidPreference = 'free' | 'paid';
 export type TopoPreference = 'flat' | 'balanced' | 'hills';
 export type WeatherMode = 'live' | 'clear' | 'rain' | 'wind';
@@ -175,6 +176,7 @@ export interface PlanState {
   minutes: number;
   pace: PaceId;
   unit: UnitSystem;
+  tempUnit: TempUnit;
   unitManual: boolean;
   unitSource: 'locale' | 'location';
   unitCountry: string | null;

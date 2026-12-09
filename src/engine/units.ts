@@ -1,6 +1,48 @@
-import type { UnitSystem } from '../types';
+import type { TempUnit, UnitSystem } from '../types';
 
 const IMPERIAL_COUNTRIES: Record<string, 1> = { US: 1, GB: 1, LR: 1, MM: 1 };
+
+// Temperature is NOT the same map as distance: the UK and Myanmar use
+// miles but Celsius for weather. Fahrenheit is the everyday scale in the
+// US and Liberia (plus US territories, which the coarse lookup folds
+// into US); everywhere else weather is reported in Celsius.
+const FAHRENHEIT_COUNTRIES: Record<string, 1> = { US: 1, LR: 1 };
+
+export function tempUnitForCountry(countryCode: string | null | undefined): TempUnit | null {
+  if (!countryCode) return null;
+  const code = String(countryCode).trim().toUpperCase();
+  if (!/^[A-Z]{2}$/.test(code)) return null;
+  return FAHRENHEIT_COUNTRIES[code] ? 'F' : 'C';
+}
+
+export function tempUnitForLocale(locale: string | null | undefined): TempUnit {
+  if (!locale) return 'C';
+  const raw = String(locale).trim();
+  if (!raw) return 'C';
+  const parts = raw.replace(/_/g, '-').split('-');
+  const region = parts.length > 1 ? (parts[parts.length - 1] ?? '').toUpperCase() : '';
+  if (region) {
+    const byRegion = tempUnitForCountry(region);
+    if (byRegion) return byRegion;
+  }
+  return 'C';
+}
+
+export function detectLocaleTempUnit(locales: readonly string[] = []): TempUnit {
+  for (const locale of locales) {
+    if (tempUnitForLocale(locale) === 'F') return 'F';
+  }
+  return 'C';
+}
+
+// Weather values are stored in Celsius; conversion happens at display.
+export function displayTemp(celsius: number, unit: TempUnit): number {
+  return unit === 'F' ? Math.round((celsius * 9) / 5 + 32) : Math.round(celsius);
+}
+
+export function formatTemp(celsius: number, unit: TempUnit): string {
+  return `${displayTemp(celsius, unit)}°${unit}`;
+}
 
 export function unitForCountry(countryCode: string | null | undefined): UnitSystem | null {
   if (!countryCode) return null;

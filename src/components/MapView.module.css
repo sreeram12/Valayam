@@ -4,6 +4,7 @@
   #mapFallback svg{width:100%;height:auto;display:block}
   :global(.pin){width:28px;height:28px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   :global(.pin--on){background:var(--ink);transform:scale(1.15)}
+  :global(.pin--start){background:var(--ink)}
   /* ===== Map engine controls: NEVER under the app's floating chrome =====
      Mobile/touch: the MapLibre zoom +/- and compass controls are removed
      (see renderMap: showNavigationControl:false) — pinch-zoom and
