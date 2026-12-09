@@ -44,10 +44,17 @@ export default function CityPicker() {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="int-summary-label">{t('city')}</span>
-        <span className="int-summary-sep" aria-hidden="true">·</span>
-        <span className="int-summary-val" id="citySummaryVal">
-          {CITIES[state.city].name}
+        <span className="int-summary-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M12 21s-6.5-5.3-6.5-10.1A6.5 6.5 0 0 1 12 4.6a6.5 6.5 0 0 1 6.5 6.1C18.5 15.7 12 21 12 21Z" />
+            <circle cx="12" cy="10.7" r="2.3" />
+          </svg>
+        </span>
+        <span className="int-summary-text">
+          <span className="int-summary-label">{t('city')}</span>
+          <span className="int-summary-val" id="citySummaryVal">
+            {CITIES[state.city].name}
+          </span>
         </span>
         <span className="int-chev" aria-hidden="true">▾</span>
       </button>
