@@ -11,7 +11,6 @@ import Dialog from './Dialog';
 // The street map (and the MapLibre library) loads only when the dialog needs it.
 const PinMap = lazy(() => import('./PinMap'));
 
-void styles;
 
 interface DraftPoint {
   lat: number;
@@ -115,7 +114,7 @@ export default function PersonalStarts() {
   };
 
   return (
-    <Dialog id="addStartSheet" labelledBy="addStartTitle" onClose={() => plan.setAddStartOpen(false)}>
+    <Dialog id="addStartSheet" labelledBy="addStartTitle" className={styles.modRoot} onClose={() => plan.setAddStartOpen(false)}>
       <h2 id="addStartTitle">{t('addMyStartTitle')}</h2>
       <p className="up-note">{t('addStartNote')}</p>
       <div className="field">

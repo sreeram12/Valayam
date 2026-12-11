@@ -3,7 +3,6 @@ import { fmtDist, fmtDur } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
 import styles from './TimeChips.module.css';
 
-void styles;
 
 const TIMES = [45, 60, 90, 120, 180, 240, 300, 360];
 

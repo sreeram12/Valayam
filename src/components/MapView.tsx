@@ -8,7 +8,6 @@ import type { PlannedRoute } from '../types';
 import styles from './MapView.module.css';
 import { isDesktopLayout } from '../layout';
 
-void styles;
 
 const FOCUS_ZOOM = 15;
 const ACCENT = '#0e7c66';

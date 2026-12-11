@@ -6,7 +6,6 @@ import { usePlan } from '../state/PlanContext';
 import type { CityId } from '../types';
 import styles from './CityPicker.module.css';
 
-void styles;
 
 export default function CityPicker() {
   const plan = usePlan();

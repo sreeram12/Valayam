@@ -4,7 +4,6 @@ import { trimToFit } from '../engine/planner';
 import { usePlan } from '../state/PlanContext';
 import styles from './OnRouteMode.module.css';
 
-void styles;
 
 function remainingMins(route: ReturnType<typeof usePlan>['route'], fromIdx: number): number {
   let total = 0;

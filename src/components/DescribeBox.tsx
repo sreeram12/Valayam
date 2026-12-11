@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { usePlan } from '../state/PlanContext';
 import styles from './DescribeBox.module.css';
 
-void styles;
 
 export default function DescribeBox() {
   const { state, t, applyDescribe, clearParsedChip } = usePlan();
