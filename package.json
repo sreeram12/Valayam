@@ -17,7 +17,7 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^7.2.4",
-    "vitest": "^4.0.15"
+    "vitest": "^5.1.2"
   },
   "name": "valayam",
   "private": true,
