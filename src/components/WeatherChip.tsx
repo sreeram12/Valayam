@@ -2,7 +2,6 @@ import { displayTemp } from '../engine/units';
 import { usePlan } from '../state/PlanContext';
 import styles from './WeatherChip.module.css';
 
-
 export default function WeatherChip() {
   const { route, state } = usePlan();
   const weather = route.weather;

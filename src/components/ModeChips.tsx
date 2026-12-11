@@ -3,7 +3,6 @@ import { usePlan } from '../state/PlanContext';
 import type { ModeId } from '../types';
 import styles from './ModeChips.module.css';
 
-
 const MODE_ORDER: ModeId[] = ['walk', 'bike', 'ebike', 'scooter'];
 
 export default function ModeChips() {

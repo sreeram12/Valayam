@@ -5,7 +5,6 @@ import CityPicker from './CityPicker';
 import { interestsSummaryText } from './itinerary/summaries';
 import styles from './QuickStart.module.css';
 
-
 /**
  * Quick-start card at the top of the Plan sheet (Option A redesign).
  * Instead of opening onto all seven choice groups, the sheet opens on

@@ -6,7 +6,6 @@ import type { CategoryId } from '../types';
 import { interestsSummaryText } from './itinerary/summaries';
 import styles from './InterestsChecklist.module.css';
 
-
 export default function InterestsChecklist() {
   const plan = usePlan();
   const { state, t, applyPlanPatch } = plan;

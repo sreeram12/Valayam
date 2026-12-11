@@ -1,7 +1,6 @@
 import { usePlan } from '../state/PlanContext';
 import styles from './Toast.module.css';
 
-
 export default function Toast() {
   const { toastMessage, toastVisible } = usePlan();
   return (

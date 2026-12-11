@@ -3,7 +3,6 @@ import { usePlan } from '../state/PlanContext';
 import { routeDisplayName } from './itinerary/summaries';
 import styles from './RoutePill.module.css';
 
-
 export default function RoutePill() {
   const plan = usePlan();
   const { state, route, t } = plan;
