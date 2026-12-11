@@ -34,6 +34,11 @@ describe('App smoke render (jsdom)', () => {
         </PlanProvider>,
       );
     });
+    // The map is code-split (React.lazy): let its chunk resolve and render.
+    await act(async () => {
+      await import('../src/components/MapView');
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
     expect(container.querySelector('#planSheet')).not.toBeNull();
     expect(container.querySelector('#map')).not.toBeNull();
     expect(container.querySelector('#timeline')).not.toBeNull();

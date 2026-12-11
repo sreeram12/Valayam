@@ -1,10 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { CITIES } from '../data/cities';
 import { fmtDist } from '../engine/format';
 import { haversine, nearestCityTo } from '../engine/geo';
+import { webglSupported } from '../map/config';
 import { usePlan } from '../state/PlanContext';
 import type { PersonalStart } from '../types';
 import styles from './PersonalStarts.module.css';
+import Dialog from './Dialog';
+
+// The street map (and the MapLibre library) loads only when the dialog needs it.
+const PinMap = lazy(() => import('./PinMap'));
 
 void styles;
 
@@ -22,6 +27,7 @@ export default function PersonalStarts() {
   const [message, setMessage] = useState('');
   const padRef = useRef<HTMLDivElement | null>(null);
   const dragging = useRef(false);
+  const [useRealMap] = useState(() => webglSupported());
 
   useEffect(() => {
     if (plan.addStartOpen) {
@@ -109,115 +115,139 @@ export default function PersonalStarts() {
   };
 
   return (
-    <div className={`sheet-overlay open ${styles.modRoot}`} id="addStartSheet" role="dialog" aria-modal="true" aria-labelledby="addStartTitle">
-      <div className="sheet">
-        <h2 id="addStartTitle">{t('addMyStartTitle')}</h2>
-        <p className="up-note">{t('addStartNote')}</p>
-        <div className="field">
-          <label htmlFor="psName">{t('startName')}</label>
-          <input
-            className="ps-input"
-            id="psName"
-            type="text"
-            maxLength={48}
-            placeholder={t('startNamePh')}
-            autoComplete="off"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <span className="flabel">{t('whereIsIt')}</span>
-          <div className="ps-loc-row">
-            <button type="button" id="psGpsBtn" aria-pressed={source === 'gps'} onClick={useGps}>
-              📍 {t('useMyLocation')}
-            </button>
-            <button type="button" id="psPinBtn" aria-pressed={source === 'pin'}>
-              📌 {t('dropPin')}
-            </button>
-          </div>
-          <div
-            id="pinPad"
-            ref={padRef}
-            aria-label={`Map of ${city.name} — drag the pin to set your starting point`}
-            onPointerDown={(event) => {
-              dragging.current = true;
-              padRef.current?.setPointerCapture?.(event.pointerId);
-              setFromPad(event.clientX, event.clientY);
-            }}
-            onPointerMove={(event) => {
-              if (dragging.current) setFromPad(event.clientX, event.clientY);
-            }}
-            onPointerUp={() => {
-              dragging.current = false;
-            }}
-            onPointerCancel={() => {
-              dragging.current = false;
+    <Dialog id="addStartSheet" labelledBy="addStartTitle" onClose={() => plan.setAddStartOpen(false)}>
+      <h2 id="addStartTitle">{t('addMyStartTitle')}</h2>
+      <p className="up-note">{t('addStartNote')}</p>
+      <div className="field">
+        <label htmlFor="psName">{t('startName')}</label>
+        <input
+          className="ps-input"
+          id="psName"
+          type="text"
+          maxLength={48}
+          placeholder={t('startNamePh')}
+          autoComplete="off"
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </div>
+      <div className="field">
+        <span className="flabel">{t('whereIsIt')}</span>
+        <div className="ps-loc-row">
+          <button type="button" id="psGpsBtn" aria-pressed={source === 'gps'} onClick={useGps}>
+            📍 {t('useMyLocation')}
+          </button>
+          <button
+            type="button"
+            id="psPinBtn"
+            aria-pressed={source === 'pin'}
+            onClick={() => {
+              // Drop the pin where the map is looking now; pan to adjust.
+              const at = point ?? { lat: city.starts[0]!.lat, lng: city.starts[0]!.lng };
+              setPoint(at);
+              setSource('pin');
+              setMessage('');
             }}
           >
-            {allPoints.map((item, index) => (
-              <span
-                key={index}
-                className={`pin-dot${index < city.starts.length ? ' start' : ''}`}
-                style={{
-                  left: `${((item.lng - lng0) / lngSpan) * 100}%`,
-                  top: `${(1 - (item.lat - lat0) / latSpan) * 100}%`,
-                }}
-              />
-            ))}
-            <span id="pinMarker" style={{ left: `${marker.x}%`, top: `${marker.y}%` }} aria-hidden="true">
-              📍
-            </span>
-          </div>
-          <p className="ps-coords" id="psCoords">
-            {point
-              ? `${source === 'gps' ? `📍 ${t('usingLoc')}` : `📌 ${t('pinSet')}`} · ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)} · ${CITIES[nearestCityTo(point.lat, point.lng).key].name}`
-              : t('noPointYet')}
-          </p>
-          {message ? (
-            <p className="ps-coords" id="psMsg" role="status">
-              {message}
-            </p>
-          ) : null}
-        </div>
-        <button type="button" className="ps-save" id="psSaveBtn" onClick={save}>
-          {t('saveStart')}
-        </button>
-        <div className="field" style={{ marginTop: 14 }}>
-          <button type="button" className="icon-btn" onClick={() => plan.setAddStartOpen(false)}>
-            {t('cancel')}
+            📌 {t('dropPin')}
           </button>
         </div>
-        <h3 className="ps-section-title">{t('myStarts')}</h3>
-        <div id="psSheetList">
-          {plan.personalStarts.length ? (
-            plan.personalStarts.map((start) => (
-              <div className="ps-item" key={start.id}>
-                <div className="ps-item-top">
-                  <span className="ps-item-title">{start.name}</span>
-                </div>
-                <div className="ps-item-detail">
-                  {CITIES[nearestCityTo(start.lat, start.lng).key].name} · {start.lat.toFixed(4)}, {start.lng.toFixed(4)}
-                </div>
-                <div className="ps-item-btns">
-                  <button
-                    type="button"
-                    className="ps-mini"
-                    onClick={() => {
-                      plan.setAddStartOpen(false);
-                      plan.applySavedStart(start);
-                    }}
-                  >
-                    {t('useStart')}
-                  </button>
-                </div>
-              </div>
-            ))
-          ) : (
-            <p className="ps-empty">{t('noSavedStarts')}</p>
-          )}
+        {useRealMap ? (
+          <Suspense fallback={<div className="pin-map-wrap" aria-busy="true" />}>
+          <PinMap
+            center={point ?? { lat: city.starts[0]!.lat, lng: city.starts[0]!.lng }}
+            followKey={source === 'gps' && point ? `${point.lat},${point.lng}` : state.city}
+            label={`Map of ${city.name} — move the map to put the pin on your starting point`}
+            onPick={(lat, lng) => {
+              setPoint({ lat, lng });
+              setSource('pin');
+              setMessage('');
+            }}
+          />
+          </Suspense>
+        ) : (
+        <div
+          id="pinPad"
+          ref={padRef}
+          aria-label={`Map of ${city.name} — drag the pin to set your starting point`}
+          onPointerDown={(event) => {
+            dragging.current = true;
+            padRef.current?.setPointerCapture?.(event.pointerId);
+            setFromPad(event.clientX, event.clientY);
+          }}
+          onPointerMove={(event) => {
+            if (dragging.current) setFromPad(event.clientX, event.clientY);
+          }}
+          onPointerUp={() => {
+            dragging.current = false;
+          }}
+          onPointerCancel={() => {
+            dragging.current = false;
+          }}
+        >
+          {allPoints.map((item, index) => (
+            <span
+              key={index}
+              className={`pin-dot${index < city.starts.length ? ' start' : ''}`}
+              style={{
+                left: `${((item.lng - lng0) / lngSpan) * 100}%`,
+                top: `${(1 - (item.lat - lat0) / latSpan) * 100}%`,
+              }}
+            />
+          ))}
+          <span id="pinMarker" style={{ left: `${marker.x}%`, top: `${marker.y}%` }} aria-hidden="true">
+            📍
+          </span>
         </div>
+        )}
+        <p className="ps-coords" id="psCoords">
+          {point
+            ? `${source === 'gps' ? `📍 ${t('usingLoc')}` : `📌 ${t('pinSet')}`} · ${point.lat.toFixed(5)}, ${point.lng.toFixed(5)} · ${CITIES[nearestCityTo(point.lat, point.lng).key].name}`
+            : t('noPointYet')}
+        </p>
+        {message ? (
+          <p className="ps-coords" id="psMsg" role="status">
+            {message}
+          </p>
+        ) : null}
       </div>
-    </div>
+      <button type="button" className="ps-save" id="psSaveBtn" onClick={save}>
+        {t('saveStart')}
+      </button>
+      <div className="field" style={{ marginTop: 14 }}>
+        <button type="button" className="icon-btn" onClick={() => plan.setAddStartOpen(false)}>
+          {t('cancel')}
+        </button>
+      </div>
+      <h3 className="ps-section-title">{t('myStarts')}</h3>
+      <div id="psSheetList">
+        {plan.personalStarts.length ? (
+          plan.personalStarts.map((start) => (
+            <div className="ps-item" key={start.id}>
+              <div className="ps-item-top">
+                <span className="ps-item-title">{start.name}</span>
+              </div>
+              <div className="ps-item-detail">
+                {CITIES[nearestCityTo(start.lat, start.lng).key].name} · {start.lat.toFixed(4)}, {start.lng.toFixed(4)}
+              </div>
+              <div className="ps-item-btns">
+                <button
+                  type="button"
+                  className="ps-mini"
+                  onClick={() => {
+                    plan.setAddStartOpen(false);
+                    plan.applySavedStart(start);
+                  }}
+                >
+                  {t('useStart')}
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          <p className="ps-empty">{t('noSavedStarts')}</p>
+        )}
+      </div>
+    </Dialog>
   );
 }

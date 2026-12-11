@@ -1,5 +1,5 @@
 import { CITY_CURRENCY } from '../data/cities';
-import type { Place, PlanState } from '../types';
+import type { Place, PlannedRoute, PlanState } from '../types';
 
 export function cityCurrency(state: PlanState): string {
   return CITY_CURRENCY[state.city] || '$';
@@ -47,19 +47,44 @@ export function fmtSpeed(state: PlanState, kmh: number): string {
   return `~${kmh} km/h`;
 }
 
+/**
+ * Clock label for minutes after midnight (wraps past 24h). Pure arithmetic:
+ * the old Date-based version shifted every time by an hour on DST change
+ * days, because "midnight + 600 minutes" is not 10:00 when 2 AM is skipped.
+ */
 export function fmtClock(totalMins: number): string {
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  date.setMinutes(totalMins);
-  let hours = date.getHours();
-  const minutes = date.getMinutes();
+  const dayMins = ((Math.trunc(totalMins) % 1440) + 1440) % 1440;
+  let hours = Math.floor(dayMins / 60);
+  const minutes = dayMins % 60;
   const suffix = hours >= 12 ? 'PM' : 'AM';
   hours = hours % 12 || 12;
   return `${hours}:${String(minutes).padStart(2, '0')} ${suffix}`;
+}
+
+/** Clock time (minutes after midnight) the loop gets back to the start, lingering included. */
+export function backByMins(state: Pick<PlanState, 'startTime' | 'extra'>, route: Pick<PlannedRoute, 'totalMins'>): number {
+  return startMinutes(state.startTime) + route.totalMins + state.extra;
 }
 
 export function startMinutes(startTime: string): number {
   const value = startTime || '10:00';
   const [hours = '10', minutes = '0'] = value.split(':');
   return parseInt(hours, 10) * 60 + parseInt(minutes, 10);
+}
+
+/** The device's current local time as "HH:MM" (the start-time input format). */
+export function nowHHMM(date: Date = new Date()): string {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
+}
+
+/**
+ * Real minutes from `now` until the clock time `targetMins` (minutes after
+ * midnight, may exceed 1440 for loops that cross midnight). Normalised to
+ * (-720, 720] so "back by 1:56 AM" seen at 10:16 PM is +220, not -1260.
+ */
+export function minutesUntil(targetMins: number, date: Date = new Date()): number {
+  const nowMins = date.getHours() * 60 + date.getMinutes() + date.getSeconds() / 60;
+  let diff = (((targetMins - nowMins) % 1440) + 1440) % 1440;
+  if (diff > 720) diff -= 1440;
+  return Math.round(diff);
 }

@@ -1,5 +1,8 @@
   :global(.toast){position:fixed;left:50%;bottom:22px;transform:translate(-50%,80px);background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:999px;font-weight:600;font-size:13.5px;transition:transform .25s ease;z-index:80;box-shadow:var(--shadow);max-width:calc(100vw - 32px);text-align:center}
   :global(.toast):global(.show){transform:translate(-50%,0)}
+  /* Phone: the bottom of the screen belongs to the sheet, so toasts drop
+     in under the top bar instead of covering sheet rows. */
+  @media(max-width:1023.98px){:global(.toast){bottom:auto;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-200px)}:global(.toast):global(.show){transform:translate(-50%,0)}}
 
 
 .modRoot{--mod-root:1}

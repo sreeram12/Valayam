@@ -55,22 +55,22 @@ export function parseDescribeText(rawValue: string): DescribeParseResult {
   }
 
   let mode: ModeId | null = null;
-  if (/e-bike|ebike|electric bike/.test(text)) mode = 'ebike';
-  else if (/scooter/.test(text)) mode = 'scooter';
-  else if (/walk|walking|on foot|stroll/.test(text)) mode = 'walk';
-  else if (/bike|cycling|cycle|ride/.test(text)) mode = 'bike';
+  if (/\be-?bikes?\b|\belectric bikes?\b/.test(text)) mode = 'ebike';
+  else if (/\bscooters?\b/.test(text)) mode = 'scooter';
+  else if (/\b(walk|walks|walking|on foot|stroll|strolling)\b/.test(text)) mode = 'walk';
+  else if (/\b(bikes?|biking|cycling|cycle|ride|riding)\b/.test(text)) mode = 'bike';
   if (mode) {
     updates.mode = mode;
     descriptors.push({ kind: 'mode', mode });
   }
 
   const synonyms: Record<CategoryId, RegExp> = {
-    nature: /nature|park|quiet|garden|green|river|waterfront|trees/,
-    art: /art|gallery|galleries|museum/,
-    history: /history|historic|old town|heritage/,
-    food: /food|cafe|café|coffee|eat|restaurant|bakery|market/,
-    architecture: /architecture|building|landmark/,
-    views: /view|scenic|sunset|photo|lookout/,
+    nature: /\b(nature|parks?|quiet|gardens?|green|rivers?|riverside|waterfront|trees)\b/,
+    art: /\b(arts?|artsy|gallery|galleries|museums?)\b/,
+    history: /\b(history|historic|historical|old town|heritage)\b/,
+    food: /\b(food|foodie|caf[eé]s?|coffee|eat|eating|restaurants?|bakery|bakeries|markets?)(?![a-z])/,
+    architecture: /\b(architecture|buildings?|landmarks?)\b/,
+    views: /\b(views?|scenic|sunsets?|photos?|photography|lookouts?)\b/,
   };
   const parsedInterests = (Object.keys(synonyms) as CategoryId[]).filter((key) => synonyms[key].test(text));
   if (parsedInterests.length) {
@@ -90,16 +90,16 @@ export function parseDescribeText(rawValue: string): DescribeParseResult {
 
   let paid: PaidPreference | null = null;
   if (/happy to pay|paid is fine|paid ok|tickets are fine|willing to pay/.test(text)) paid = 'paid';
-  else if (/\bfree\b|no tickets|cheap|don'?t want to spend|no spending|no paid/.test(text)) paid = 'free';
-  else if (/museum/.test(text)) paid = 'paid';
+  else if (/\bfree\b|no tickets|\bcheap\b|don'?t want to spend|no spending|no paid/.test(text)) paid = 'free';
+  else if (/\bmuseums?\b/.test(text)) paid = 'paid';
   if (paid) {
     updates.paidPref = paid;
     descriptors.push({ kind: 'paid', paidPref: paid });
   }
 
   let topo: TopoPreference | null = null;
-  if (/not too hilly|flat|no hills|avoid hills/.test(text)) topo = 'flat';
-  else if (/hilly|hills are fine|hills fine/.test(text)) topo = 'hills';
+  if (/not too hilly|\bflat\b|no hills|avoid hills/.test(text)) topo = 'flat';
+  else if (/\bhilly\b|hills are fine|hills fine/.test(text)) topo = 'hills';
   if (topo) {
     updates.topo = topo;
     descriptors.push({ kind: 'topo', topo });

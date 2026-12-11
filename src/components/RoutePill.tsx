@@ -1,6 +1,6 @@
-import { fmtClock, fmtDist, fmtDur, startMinutes } from '../engine/format';
+import { backByMins, fmtClock, fmtDist, fmtDur } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
-import { routeDisplayName } from './Itinerary';
+import { routeDisplayName } from './itinerary/summaries';
 import styles from './RoutePill.module.css';
 
 void styles;
@@ -8,7 +8,7 @@ void styles;
 export default function RoutePill() {
   const plan = usePlan();
   const { state, route, t } = plan;
-  const backBy = fmtClock(startMinutes(state.startTime) + route.totalMins + state.extra);
+  const backBy = fmtClock(backByMins(state, route));
   return (
     <div className={`route-pill ${styles.modRoot}`} id="routePill" style={{ display: route.stops.length ? 'flex' : 'none' }}>
       <span id="routeName">{routeDisplayName(plan)}</span>

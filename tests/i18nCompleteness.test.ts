@@ -30,10 +30,10 @@ describe('i18n completeness', () => {
     for (const file of sourceFiles(srcDir)) {
       const text = readFileSync(file, 'utf8');
       for (const m of text.matchAll(/(?:\bt|translate\([^,]+,)\s*\(\s*'([A-Za-z0-9_]+)'/g)) {
-        if (!(m[1] in en)) missing.add(m[1]);
+        if (!(m[1]! in en)) missing.add(m[1]!);
       }
       for (const m of text.matchAll(/(?:\bt|translate\([^,]+,)\s*\(\s*"([A-Za-z0-9_]+)"/g)) {
-        if (!(m[1] in en)) missing.add(m[1]);
+        if (!(m[1]! in en)) missing.add(m[1]!);
       }
       // Dynamic keys: t(`paceDesc_${key}`) over the pace ids.
       for (const m of text.matchAll(/\bt\(\s*`([A-Za-z0-9_]+)_\$\{/g)) {
@@ -50,12 +50,12 @@ describe('i18n completeness', () => {
       // literals are the ones immediately after ? or : in the argument;
       // comparison operands (cond === 'flat') follow === and are ignored.
       for (const call of text.matchAll(/\b(?:t|translate)\s*\(([^()]*)\)/g)) {
-        const arg = call[1];
+        const arg = call[1] ?? '';
         for (const m of arg.matchAll(/[?:]\s*'([A-Za-z0-9_]+)'/g)) {
-          if (!(m[1] in en)) missing.add(m[1]);
+          if (!(m[1]! in en)) missing.add(m[1]!);
         }
         for (const m of arg.matchAll(/[?:]\s*"([A-Za-z0-9_]+)"/g)) {
-          if (!(m[1] in en)) missing.add(m[1]);
+          if (!(m[1]! in en)) missing.add(m[1]!);
         }
       }
     }

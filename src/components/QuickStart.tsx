@@ -2,7 +2,7 @@ import { CITIES } from '../data/cities';
 import { fmtDur } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
 import CityPicker from './CityPicker';
-import { interestsSummaryText } from './Itinerary';
+import { interestsSummaryText } from './itinerary/summaries';
 import styles from './QuickStart.module.css';
 
 void styles;

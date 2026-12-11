@@ -3,7 +3,7 @@ import { CATS } from '../data/cities';
 import { catFit } from '../engine/categories';
 import { usePlan } from '../state/PlanContext';
 import type { CategoryId } from '../types';
-import { interestsSummaryText } from './Itinerary';
+import { interestsSummaryText } from './itinerary/summaries';
 import styles from './InterestsChecklist.module.css';
 
 void styles;

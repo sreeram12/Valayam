@@ -1,53 +1,46 @@
 import { useEffect, useRef, useState } from 'react';
-import * as maplibregl from 'maplibre-gl';
-
-// NOTE: maplibregl.setWorkerUrl is called inside the mount effect
-// below, not at module scope — Rollup tree-shakes a top-level call
-// whose result is unused, which silently removed it from the bundle
-// once before (the map then never loads: MapLibre v6 resolves its
-// worker as a sibling of the bundled module, that file 404s, and no
-// tile is ever parsed). scripts/assert-bundle.mjs guards the build.
 import type { Feature, LineString, Point } from 'geojson';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { detailedCoords } from '../engine/geo';
+import { webglSupported } from '../map/config';
+import { createMap, maplibregl } from '../map/createMap';
 import { usePlan } from '../state/PlanContext';
 import type { PlannedRoute } from '../types';
 import styles from './MapView.module.css';
+import { isDesktopLayout } from '../layout';
 
 void styles;
 
 const FOCUS_ZOOM = 15;
-// OpenFreeMap "Liberty" basemap (free, keyless, no request limits,
-// commercial use allowed). Style, tiles, glyphs and sprites are all
-// served from tiles.openfreemap.org; see vercel.json CSP.
-const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 const ACCENT = '#0e7c66';
+/** Show the schematic diagram if the basemap style hasn't loaded by then. */
+const LOAD_TIMEOUT_MS = 12000;
 
-function webglSupported(): boolean {
-  try {
-    const canvas = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
-  } catch {
-    return false;
-  }
-}
-
-function itineraryRows(): HTMLElement[] {
-  return Array.prototype.slice.call(
-    document.querySelectorAll('#timeline .tl-item[data-stop]'),
-  ) as HTMLElement[];
-}
-
-function highlightRow(index: number | null, scroll: boolean) {
-  const rows = itineraryRows();
-  rows.forEach((row, i) => row.classList.toggle('map-selected', i === index));
-  if (scroll && index !== null && rows[index]) {
-    rows[index].scrollIntoView({ block: 'nearest' });
-  }
+/**
+ * Padding that keeps the route inside the part of the map you can see.
+ * Desktop: the sidebar sits beside the map, so a plain margin. Phone: the
+ * top bar, route pill and the Plan sheet / Stops panel cover the map, so
+ * fit the loop into the strip between them.
+ */
+function visiblePadding(): maplibregl.PaddingOptions {
+  if (isDesktopLayout()) return { top: 48, bottom: 48, left: 48, right: 48 };
+  const h = window.innerHeight;
+  const cover = (selector: string) => {
+    const el = document.querySelector(selector) as HTMLElement | null;
+    // offsetTop is the resting layout position, unaffected by the slide-in
+    // transform, so the fit is right even while the panel is animating.
+    if (!el || el.offsetHeight === 0 || getComputedStyle(el).display === 'none') return h;
+    return el.offsetTop;
+  };
+  const coveredFrom = Math.min(cover('.app.phone-stops .below'), cover('#planSheet'));
+  const top = 120;
+  const bottom = Math.max(24, h - coveredFrom + 24);
+  // Never squeeze the visible strip below ~120px; MapLibre rejects padding larger than the map.
+  return { top, bottom: Math.min(bottom, h - top - 120), left: 32, right: 32 };
 }
 
 export default function MapView() {
-  const { state, route, focus } = usePlan();
+  const { state, route, focus, panelView, sheetState, selectedStop, selectStop } = usePlan();
+  const lastCoordsRef = useRef<number[][] | null>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<maplibregl.Marker[]>([]);
@@ -55,6 +48,13 @@ export default function MapView() {
   const [fallback, setFallback] = useState<PlannedRoute | null>(null);
   const routeRef = useRef(route);
   routeRef.current = route;
+  // Read (not reacted to) when route data lands: a focused stop keeps the
+  // camera instead of refitting. Focus changes have their own effect below.
+  const focusRef = useRef(focus);
+  focusRef.current = focus;
+  // Marker click handlers outlive renders; read the latest action through a ref.
+  const selectStopRef = useRef(selectStop);
+  selectStopRef.current = selectStop;
 
   // Create the map once. Any failure (no WebGL, constructor throw, style
   // error before load) falls back to the schematic diagram, as before.
@@ -68,15 +68,10 @@ export default function MapView() {
     let map: maplibregl.Map | null = null;
     let destroyed = false;
     try {
-      // The worker file is copied into /maplibre/ at build time
-      // (scripts/copy-maplibre-worker.mjs via the prebuild hook).
-      maplibregl.setWorkerUrl('/maplibre/maplibre-gl-worker.mjs');
-      map = new maplibregl.Map({
+      map = createMap({
         container: mapElement,
-        style: STYLE_URL,
         center: [routeRef.current.start.lng, routeRef.current.start.lat],
         zoom: 12,
-        attributionControl: { compact: true },
       });
     } catch {
       setFallback(routeRef.current);
@@ -98,7 +93,7 @@ export default function MapView() {
     });
     const loadTimeout = window.setTimeout(() => {
       if (!destroyed && !mapLoadedRef.current) setFallback(routeRef.current);
-    }, 12000);
+    }, LOAD_TIMEOUT_MS);
     map.on('load', () => {
       mapLoadedRef.current = true;
       window.clearTimeout(loadTimeout);
@@ -108,7 +103,7 @@ export default function MapView() {
       map?.dragPan.enable();
       map?.scrollZoom.enable();
     });
-    if (window.innerWidth >= 1024) {
+    if (isDesktopLayout()) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
     }
     return () => {
@@ -208,23 +203,27 @@ export default function MapView() {
         const element = document.createElement('div');
         element.className = 'pin';
         element.textContent = String(index + 1);
-        element.addEventListener('click', () => {
-          markersRef.current.forEach((marker, markerIndex) =>
-            marker.getElement().classList.toggle('pin--on', markerIndex === index + 1),
-          );
-          highlightRow(index, true);
+        element.setAttribute('role', 'button');
+        element.setAttribute('aria-label', `Stop ${index + 1}: ${stop.name}`);
+        element.tabIndex = 0;
+        element.addEventListener('click', () => selectStopRef.current(index));
+        element.addEventListener('keydown', (event) => {
+          if (event.key !== 'Enter' && event.key !== ' ') return;
+          event.preventDefault();
+          selectStopRef.current(index);
         });
         markersRef.current.push(
           new maplibregl.Marker({ element }).setLngLat([stop.lng, stop.lat]).addTo(map),
         );
       });
 
-      if (!focus) {
+      lastCoordsRef.current = coords as number[][];
+      if (!focusRef.current) {
         const bounds = coords.reduce(
           (acc, coord) => acc.extend(coord as [number, number]),
           new maplibregl.LngLatBounds(coords[0], coords[0]),
         );
-        map.fitBounds(bounds, { padding: 48, animate: false });
+        map.fitBounds(bounds, { padding: visiblePadding(), animate: false });
       }
     };
 
@@ -233,9 +232,25 @@ export default function MapView() {
     } else {
       map.once('load', applyData);
     }
-    // `focus` is only read to decide whether to fit bounds when data is
-    // applied; focus changes themselves are handled by the effect below.
   }, [route, state.realRouteCoords, fallback]);
+
+  // Phone: when the Stops panel or the Plan sheet changes size, refit the
+  // loop into the map strip that is still visible (after the slide-in).
+  useEffect(() => {
+    if (fallback || focus) return;
+    const map = mapInstanceRef.current;
+    const coords = lastCoordsRef.current;
+    if (!map || !coords?.length || isDesktopLayout()) return;
+    const timer = window.setTimeout(() => {
+      const bounds = coords.reduce(
+        (acc, coord) => acc.extend(coord as [number, number]),
+        new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
+      );
+      map.fitBounds(bounds, { padding: visiblePadding(), duration: 300 });
+    }, 60);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [panelView, sheetState, fallback]);
 
   // Focus requests from itinerary-row taps: centre on the stop at zoom 15,
   // select its pin and highlight its row. The name pill is rendered below
@@ -247,13 +262,16 @@ export default function MapView() {
     if (typeof focus.lat === 'number' && typeof focus.lng === 'number') {
       map.easeTo({ center: [focus.lng, focus.lat], zoom: FOCUS_ZOOM });
     }
-    markersRef.current.forEach((marker, markerIndex) =>
-      marker.getElement().classList.toggle('pin--on', markerIndex === focus.index + 1),
-    );
-    if (typeof focus.index === 'number' && focus.index >= 0) {
-      highlightRow(focus.index, false);
-    }
   }, [focus, fallback]);
+
+  // Selected stop (from a pin or an itinerary row) → highlight its pin.
+  // Markers are MapLibre-owned DOM, so this is the one place we toggle a
+  // class by hand; marker 0 is the start pin, stop i is marker i + 1.
+  useEffect(() => {
+    markersRef.current.forEach((marker, markerIndex) =>
+      marker.getElement().classList.toggle('pin--on', selectedStop != null && markerIndex === selectedStop + 1),
+    );
+  }, [selectedStop, route, state.realRouteCoords]);
 
   return (
     <div className={`map-layer ${styles.modRoot}`}>

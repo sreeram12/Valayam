@@ -186,6 +186,11 @@ export interface PlanState {
    * Rides never enter the candidate pool; this is the only way one joins a loop. */
   rideName: string | null;
   banned: Record<string, boolean>;
+  /**
+   * On route: the stops already visited, in order. Re-plans keep them as the
+   * loop's fixed opening and re-plan only what comes after. null = none.
+   */
+  fixedPrefix: PlannedStop[] | null;
   shuffle: number;
   route: PlannedRoute | null;
   weatherMode: WeatherMode;

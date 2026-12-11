@@ -1,35 +1,31 @@
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { CITIES } from '../data/cities';
 import { parseDescribeText, type DescribeDescriptor } from '../engine/describe';
-import { fmtClock, fmtDist, fmtDur, startMinutes } from '../engine/format';
-import { currentStart, nearestCityTo, nearestKnownElev } from '../engine/geo';
-import { generateRoute } from '../engine/planner';
-import { checkOverpassBlockages, fetchRealRouting, routingServiceName } from '../engine/routing';
+import { backByMins, fmtClock, fmtDist, fmtDistAlt, fmtDistDual, fmtDur, fmtSpeed } from '../engine/format';
+import { nearestCityTo, nearestKnownElev } from '../engine/geo';
+import type { GenerateOptions } from '../engine/planner';
 import { coarseCountryFromCoords, tempUnitForCountry, unitForCountry } from '../engine/units';
-import { loadLiveWeather } from '../engine/weather';
 import { categoryLabel, modeLabel, paceLabel, translate } from '../i18n';
+import { isDesktopLayout } from '../layout';
 import type {
+  CityId,
   FocusRequest,
   LocaleCode,
+  ParsedChip,
   PersonalStart,
-  PlanState,
   PlannedRoute,
+  PlannedStop,
+  PlanState,
   SheetState,
 } from '../types';
-import { createDefaultPlanState } from './defaultState';
+import { loadPersonalStarts, storePersonalStarts } from './personalStarts';
+import { routeOf, usePlanStore, withNewRoute } from './planStore';
+import { useLiveRouteData, useLiveWeather } from './useLiveData';
+import { useToast } from './useToast';
 
 export interface LocMessage {
   text: string;
-  fallbackCity?: import('../types').CityId;
+  fallbackCity?: CityId;
 }
 
 export interface ReplanNotice {
@@ -42,9 +38,34 @@ export interface ReplanNotice {
 export interface OnRouteState {
   active: boolean;
   idx: number;
-  undo: { extra: number; banned: Record<string, boolean> } | null;
+  /** The loop before "I'm behind", so Undo can put it back exactly. */
+  undo: { extra: number; banned: Record<string, boolean>; stops: PlannedStop[] } | null;
   reason: string | null;
 }
+
+/**
+ * Which panel is in front: the trip setup ("plan") or the itinerary
+ * ("stops"). Desktop shows it as sidebar tabs; phone as the Plan sheet or
+ * the Stops panel over the map.
+ */
+export type PanelView = 'plan' | 'stops';
+
+/** Fields every "start a fresh loop from here" action resets. */
+const FRESH_LOOP: Partial<PlanState> = {
+  banned: {},
+  rideName: null,
+  extra: 0,
+  describeNote: '',
+  pendingCapNote: '',
+};
+
+/** Farther than this from every city's centre counts as "outside our cities". */
+const MAX_CITY_DISTANCE_KM = 40;
+
+/** GeolocationPositionError.PERMISSION_DENIED (a literal, so plain error objects work too). */
+const GEO_PERMISSION_DENIED = 1;
+
+const DEFAULT_ON_ROUTE: OnRouteState = { active: false, idx: 0, undo: null, reason: null };
 
 interface PlanContextValue {
   state: PlanState;
@@ -53,7 +74,9 @@ interface PlanContextValue {
   toastMessage: string;
   toastVisible: boolean;
   showToast: (message: string) => void;
-  applyPlanPatch: (patch: Partial<PlanState>, options?: { keepFocus?: boolean }) => PlannedRoute;
+  /** Change plan inputs and re-plan. Returns the new route. */
+  applyPlanPatch: (patch: Partial<PlanState>, options?: PlanPatchOptions) => PlannedRoute;
+  /** Change fields that don't affect the route (no re-plan). */
   setPlanFields: (patch: Partial<PlanState>) => void;
   t: (key: string) => string;
   catLabel: (key: PlanState['interests'][number]) => string;
@@ -70,14 +93,20 @@ interface PlanContextValue {
   applySavedStart: (start: PersonalStart) => void;
   savePersonalStart: (start: PersonalStart) => void;
   deletePersonalStart: (id: string) => void;
-  selectCity: (city: PlanState['city']) => void;
+  selectCity: (city: CityId) => void;
   setLanguage: (lang: LocaleCode) => void;
   sheetState: SheetState;
   setSheetState: (state: SheetState) => void;
+  panelView: PanelView;
+  /** Show the trip setup; on phone optionally also set the sheet height. */
+  showPlanView: (sheet?: SheetState) => void;
   goToStops: () => void;
   focus: FocusRequest | null;
   focusOnStop: (lat: number, lng: number, index: number, name?: string) => void;
   clearFocus: () => void;
+  /** Stop highlighted in the itinerary (from a map pin or a row tap); -1 = start. */
+  selectedStop: number | null;
+  selectStop: (index: number | null) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
   upgradeOpen: boolean;
@@ -92,197 +121,176 @@ interface PlanContextValue {
   blockageSourceText: string;
   routeDetailNote: string;
   applyDescribe: (raw: string) => void;
-  clearParsedChip: (chip: PlanState['parsed'][number]) => void;
+  clearParsedChip: (chip: ParsedChip) => void;
   refreshWeather: () => void;
+}
+
+export interface PlanPatchOptions extends GenerateOptions {
+  /** Keep the map focused on the current stop instead of refitting the loop. */
+  keepFocus?: boolean;
 }
 
 const PlanContext = createContext<PlanContextValue | null>(null);
 
-const LS_STARTS = 'loop.personalStarts.v1';
-
-function loadPersonalStarts(): PersonalStart[] {
-  try {
-    const raw = localStorage.getItem(LS_STARTS);
-    const parsed = raw ? (JSON.parse(raw) as unknown) : [];
-    return Array.isArray(parsed)
-      ? parsed.filter(
-          (point): point is PersonalStart =>
-            !!point &&
-            typeof point === 'object' &&
-            'name' in point &&
-            'lat' in point &&
-            'lng' in point &&
-            typeof (point as PersonalStart).name === 'string' &&
-            (point as PersonalStart).name.length <= 100 &&
-            typeof (point as PersonalStart).id === 'string' &&
-            typeof (point as PersonalStart).lat === 'number' &&
-            Number.isFinite((point as PersonalStart).lat) &&
-            Math.abs((point as PersonalStart).lat) <= 90 &&
-            typeof (point as PersonalStart).lng === 'number' &&
-            Number.isFinite((point as PersonalStart).lng) &&
-            Math.abs((point as PersonalStart).lng) <= 180,
-        )
-      : [];
-  } catch {
-    return [];
+function chipLabel(lang: LocaleCode, minutesFallback: number, descriptor: DescribeDescriptor): string {
+  switch (descriptor.kind) {
+    case 'time':
+      return `⏱ ${fmtDur(descriptor.minutes ?? minutesFallback)}`;
+    case 'mode':
+      return modeLabel(lang, descriptor.mode!);
+    case 'interests':
+      return (descriptor.interests ?? []).map((category) => categoryLabel(lang, category)).join(' + ');
+    case 'pace':
+      return paceLabel(lang, descriptor.pace!);
+    case 'paid':
+      return translate(lang, descriptor.paidPref === 'free' ? 'preferFree' : 'paidOk');
+    case 'topo':
+      return translate(lang, descriptor.topo === 'flat' ? 'tFlat' : descriptor.topo === 'balanced' ? 'tBal' : 'tHills');
   }
 }
 
-function isDesktopLayout(): boolean {
-  return !!(window.matchMedia && window.matchMedia('(min-width: 1024px)').matches);
+/** What clearing a "heard from your words" chip resets, per chip kind. */
+const CHIP_DEFAULTS: Record<ParsedChip['kind'], Partial<PlanState>> = {
+  time: { minutes: 90 },
+  mode: { mode: 'bike' },
+  interests: { interests: ['nature', 'art'], describeNote: '', pendingCapNote: '' },
+  pace: { pace: 'balanced' },
+  paid: { paidPref: 'free' },
+  topo: { topo: 'balanced' },
+};
+
+function sameStopNames(a: PlannedStop[] | null, b: PlannedStop[] | null): boolean {
+  const left = a ?? [];
+  const right = b ?? [];
+  return left.length === right.length && left.every((stop, index) => stop.name === right[index]!.name);
+}
+
+function outsideMessage(state: PlanState, near: { key: CityId; distKm: number }): LocMessage {
+  const t = (key: string) => translate(state.lang, key);
+  return {
+    text: `${t('locOutside')} — ${t('nearestIs')} ${CITIES[near.key].name}, ~${fmtDist(state, near.distKm)} ${t('away')}.`,
+    fallbackCity: near.key,
+  };
 }
 
 export function PlanProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<PlanState>(() => {
-    const initial = createDefaultPlanState();
-    initial.route = generateRoute(initial);
-    initial.routeSeq = 1;
-    return initial;
-  });
-  const stateRef = useRef(state);
-  stateRef.current = state;
+  const store = usePlanStore();
+  const { state, stateRef, commit } = store;
+  const toast = useToast();
+  const showToast = toast.show;
+  const { weatherSourceText, refreshWeather } = useLiveWeather(store);
+  const { routingSourceText, blockageSourceText, routeDetailNote } = useLiveRouteData(store);
+
   const [personalStarts, setPersonalStarts] = useState<PersonalStart[]>(loadPersonalStarts);
-  const [toastMessage, setToastMessage] = useState('');
-  const [toastVisible, setToastVisible] = useState(false);
-  const toastTimer = useRef<number | null>(null);
   const [locMessage, setLocMessage] = useState<LocMessage | null>(null);
   const [locating, setLocating] = useState(false);
-  const [sheetState, setSheetStateInternal] = useState<SheetState>('peek');
+  const [sheetState, setSheetState] = useState<SheetState>('peek');
+  const [panelView, setPanelView] = useState<PanelView>('plan');
   const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const [selectedStop, setSelectedStop] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [addStartOpen, setAddStartOpen] = useState(false);
   const [notice, setNotice] = useState<ReplanNotice | null>(null);
-  const [onRoute, setOnRoute] = useState<OnRouteState>({ active: false, idx: 0, undo: null, reason: null });
-  const [routingSourceText, setRoutingSourceText] = useState('');
-  const [weatherSourceText, setWeatherSourceText] = useState('');
-  const [blockageSourceText, setBlockageSourceText] = useState('');
-  const [routeDetailNote, setRouteDetailNote] = useState('');
-  const weatherRequest = useRef(0);
-
-  const showToast = useCallback((message: string) => {
-    setToastMessage(message);
-    setToastVisible(true);
-    if (toastTimer.current) window.clearTimeout(toastTimer.current);
-    toastTimer.current = window.setTimeout(() => setToastVisible(false), 2400);
-  }, []);
+  const [onRoute, setOnRoute] = useState<OnRouteState>(DEFAULT_ON_ROUTE);
 
   const applyPlanPatch = useCallback(
-    (patch: Partial<PlanState>, options?: { keepFocus?: boolean }) => {
+    (patch: Partial<PlanState>, options?: PlanPatchOptions) => {
       const previous = stateRef.current;
-      const next: PlanState = { ...previous, ...patch };
-      const route = generateRoute(next);
-      next.route = route;
-      next.routeSeq = previous.routeSeq + 1;
-      next.realRouteCoords = null;
-      stateRef.current = next;
-      setState(next);
+      const next = withNewRoute({ ...previous, ...patch }, previous, options);
+      const route = routeOf(next);
+      commit(next);
+      setSelectedStop(null);
       if (!options?.keepFocus) setFocus(null);
-      if (next.extra > 0 && previous.route) {
+      const extraChanged = 'extra' in patch && patch.extra !== previous.extra;
+      if (extraChanged && next.extra > 0 && previous.route) {
         const dropped = previous.route.stops
           .map((stop) => stop.name)
           .filter((name) => !route.stops.some((stop) => stop.name === name));
         setNotice({
           kind: dropped.length ? 'dropped' : 'absorbed',
           dropped,
-          backBy: fmtClock(startMinutes(next.startTime) + route.totalMins + next.extra),
+          backBy: fmtClock(backByMins(next, route)),
           minutes: next.minutes,
         });
-      } else if (next.extra === 0) {
+      } else {
+        // Any other re-plan (ride swap, shuffle, removing a stop…) makes the
+        // "Re-planned / Absorbed" comparison stale.
         setNotice(null);
       }
       return route;
     },
-    [],
+    [stateRef, commit],
   );
 
-  const setPlanFields = useCallback((patch: Partial<PlanState>) => {
-    const next = { ...stateRef.current, ...patch };
-    stateRef.current = next;
-    setState(next);
-  }, []);
+  const setPlanFields = useCallback(
+    (patch: Partial<PlanState>) => commit({ ...stateRef.current, ...patch }),
+    [stateRef, commit],
+  );
 
-  const setSheetState = useCallback((next: SheetState) => {
-    setSheetStateInternal(next);
-  }, []);
+  // On route, the stops before `idx` are behind you. Hand them to the planner
+  // as a fixed opening so any re-plan ("I'm behind", Undo, removing a stop,
+  // a weather update) only changes the rest of the loop. Cleared when the
+  // route ends. This doesn't re-plan by itself: the route already starts
+  // with exactly these stops.
+  useEffect(() => {
+    const current = stateRef.current;
+    const visited = onRoute.active ? routeOf(current).stops.slice(0, onRoute.idx) : [];
+    const next = visited.length ? visited : null;
+    if (sameStopNames(current.fixedPrefix, next)) return;
+    commit({ ...current, fixedPrefix: next });
+  }, [onRoute.active, onRoute.idx, stateRef, commit]);
 
-  const goToStops = useCallback(() => {
-    if (isDesktopLayout()) {
-      // The desktop sidebar has real Plan/Stops tabs (state lives in App);
-      // ask it to show the Stops tab. Phone ignores this event.
-      window.dispatchEvent(new CustomEvent('valayam:show-stops'));
-      const timeline = document.getElementById('timeline');
-      const scroller = document.getElementById('deskScroll');
-      if (timeline && scroller) {
-        scroller.scrollTo({
-          top: Math.max(0, timeline.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - 70),
-          behavior: 'smooth',
-        });
-      }
-      return;
-    }
-    setSheetState('expanded');
-    document.getElementById('stopsBar')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  }, [setSheetState]);
+  // Scrolling the panels into place is the layout's job (App), not state's.
+  const goToStops = useCallback(() => setPanelView('stops'), []);
+
+  const showPlanView = useCallback((sheet?: SheetState) => {
+    setPanelView('plan');
+    if (sheet) setSheetState(sheet);
+  }, []);
 
   const focusOnStop = useCallback(
     (lat: number, lng: number, index: number, name?: string) => {
-      if (onRoute.active) return;
-      if (!stateRef.current.route) return;
+      if (onRoute.active || !stateRef.current.route) return;
       setFocus({ lat, lng, index, name });
+      setSelectedStop(index);
       if (!isDesktopLayout()) {
+        // Phone: get the panels out of the way so the focused stop is visible.
+        setPanelView('plan');
         setSheetState('minimized');
-        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     },
-    [onRoute.active, setSheetState],
+    [onRoute.active, stateRef],
   );
 
   const clearFocus = useCallback(() => setFocus(null), []);
 
-  const savePersonalStart = useCallback((start: PersonalStart) => {
+  const updatePersonalStarts = useCallback((update: (current: PersonalStart[]) => PersonalStart[]) => {
     setPersonalStarts((current) => {
-      const next = [start, ...current];
-      try {
-        localStorage.setItem(LS_STARTS, JSON.stringify(next));
-      } catch {
-        // Vanilla silently ignored storage failures.
-      }
+      const next = update(current);
+      storePersonalStarts(next);
       return next;
     });
   }, []);
 
-  const deletePersonalStart = useCallback((id: string) => {
-    setPersonalStarts((current) => {
-      const next = current.filter((start) => start.id !== id);
-      try {
-        localStorage.setItem(LS_STARTS, JSON.stringify(next));
-      } catch {
-        // Vanilla silently ignored storage failures.
-      }
-      return next;
-    });
-    if (stateRef.current.customStartId === id) {
-      applyPlanPatch({ customStart: null, customStartId: null });
-    }
-  }, [applyPlanPatch]);
+  const savePersonalStart = useCallback(
+    (start: PersonalStart) => updatePersonalStarts((current) => [start, ...current]),
+    [updatePersonalStarts],
+  );
+
+  const deletePersonalStart = useCallback(
+    (id: string) => {
+      updatePersonalStarts((current) => current.filter((start) => start.id !== id));
+      if (stateRef.current.customStartId === id) applyPlanPatch({ customStart: null, customStartId: null });
+    },
+    [updatePersonalStarts, applyPlanPatch, stateRef],
+  );
 
   const selectCity = useCallback(
-    (city: PlanState['city']) => {
+    (city: CityId) => {
       if (!CITIES[city]) return;
       setLocMessage(null);
-      applyPlanPatch({
-        city,
-        startIdx: 0,
-        customStart: null,
-        customStartId: null,
-        banned: {},
-        rideName: null,
-        extra: 0,
-        shuffle: 0,
-        describeNote: '',
-        pendingCapNote: '',
-      });
+      applyPlanPatch({ ...FRESH_LOOP, city, startIdx: 0, customStart: null, customStartId: null, shuffle: 0 });
     },
     [applyPlanPatch],
   );
@@ -290,271 +298,144 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const applySavedStart = useCallback(
     (start: PersonalStart) => {
       const near = nearestCityTo(start.lat, start.lng);
-      const current = stateRef.current;
-      if (near.distKm > 40) {
-        setLocMessage({
-          text: `${translate(current.lang, 'locOutside')} — ${translate(current.lang, 'nearestIs')} ${CITIES[near.key].name}, ~${fmtDist(current, near.distKm)} ${translate(current.lang, 'away')}.`,
-          fallbackCity: near.key,
-        });
+      if (near.distKm > MAX_CITY_DISTANCE_KM) {
+        setLocMessage(outsideMessage(stateRef.current, near));
         return;
       }
       setLocMessage(null);
       applyPlanPatch({
+        ...FRESH_LOOP,
         city: near.key,
         customStart: { lat: start.lat, lng: start.lng, elev: nearestKnownElev(near.key, start.lat, start.lng), label: start.name },
         customStartId: start.id,
-        banned: {},
-        rideName: null,
-        extra: 0,
-        describeNote: '',
-        pendingCapNote: '',
       });
       showToast(`📍 ${start.name} — ${CITIES[near.key].name}`);
     },
-    [applyPlanPatch, showToast],
+    [applyPlanPatch, showToast, stateRef],
   );
 
+  /**
+   * Pick units from where the user is. Temperature always follows location;
+   * a manual distance choice is kept (a UK user can pick miles and still
+   * get Celsius).
+   */
   const applyAutoUnit = useCallback(
     (lat: number, lng: number) => {
       const current = stateRef.current;
       const country = coarseCountryFromCoords(lat, lng);
-      // Temperature follows location even when distance units were set
-      // manually — the manual choice is a distance-only override (a UK
-      // user can pick miles and still gets Celsius).
       const tempUnit = tempUnitForCountry(country) ?? current.tempUnit;
+      const unitCountry = country ?? current.unitCountry;
       if (current.unitManual) {
-        if (tempUnit !== current.tempUnit || country !== current.unitCountry) {
-          setPlanFields({ tempUnit, unitCountry: country ?? current.unitCountry });
-        }
+        if (tempUnit !== current.tempUnit || unitCountry !== current.unitCountry) setPlanFields({ tempUnit, unitCountry });
         return;
       }
       const unit = unitForCountry(country);
       if (!unit) return;
-      if (current.unit === unit) {
-        setPlanFields({ unitCountry: country ?? current.unitCountry, unitSource: 'location', tempUnit });
-        return;
-      }
-      const next = { ...current, unit, tempUnit, unitSource: 'location' as const, unitCountry: country };
-      stateRef.current = next;
-      setState(next);
-      showToast(translate(next.lang, unit === 'mi' ? 'unitsSetMilesLoc' : 'unitsSetKmLoc'));
+      setPlanFields({ unit, tempUnit, unitCountry, unitSource: 'location' });
+      if (unit !== current.unit) showToast(translate(current.lang, unit === 'mi' ? 'unitsSetMilesLoc' : 'unitsSetKmLoc'));
     },
-    [setPlanFields, showToast],
+    [setPlanFields, showToast, stateRef],
   );
 
   const requestMyLocation = useCallback(() => {
     const current = stateRef.current;
-    if (!('geolocation' in navigator) || !navigator.geolocation?.getCurrentPosition) {
-      setLocMessage({ text: translate(current.lang, 'locUnsupported') });
+    const t = (key: string) => translate(stateRef.current.lang, key);
+    if (!navigator.geolocation?.getCurrentPosition) {
+      setLocMessage({ text: t('locUnsupported') });
       return;
     }
     setPlanFields({ prevStartIdx: current.startIdx });
     setLocating(true);
-    setLocMessage({ text: translate(current.lang, 'locating') });
+    setLocMessage({ text: t('locating') });
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setLocating(false);
-        const lat = position.coords.latitude;
-        const lng = position.coords.longitude;
+        const { latitude: lat, longitude: lng } = position.coords;
         applyAutoUnit(lat, lng);
         const near = nearestCityTo(lat, lng);
-        const latest = stateRef.current;
-        if (near.distKm <= 40) {
-          applyPlanPatch({
-            city: near.key,
-            customStart: { lat, lng, elev: nearestKnownElev(near.key, lat, lng) },
-            customStartId: null,
-            banned: {},
-            rideName: null,
-            extra: 0,
-            describeNote: '',
-            pendingCapNote: '',
-          });
-          setLocMessage({ text: `📍 ${translate(latest.lang, 'usingLoc')} — ${CITIES[near.key].name}` });
-          showToast(`📍 ${translate(latest.lang, 'myLocation')} — ${CITIES[near.key].name}`);
-        } else {
-          setLocMessage({
-            text: `${translate(latest.lang, 'locOutside')} — ${translate(latest.lang, 'nearestIs')} ${CITIES[near.key].name}, ~${fmtDist(latest, near.distKm)} ${translate(latest.lang, 'away')}.`,
-            fallbackCity: near.key,
-          });
+        if (near.distKm > MAX_CITY_DISTANCE_KM) {
+          setLocMessage(outsideMessage(stateRef.current, near));
+          return;
         }
+        applyPlanPatch({
+          ...FRESH_LOOP,
+          city: near.key,
+          customStart: { lat, lng, elev: nearestKnownElev(near.key, lat, lng) },
+          customStartId: null,
+        });
+        setLocMessage({ text: `📍 ${t('usingLoc')} — ${CITIES[near.key].name}` });
+        showToast(`📍 ${t('myLocation')} — ${CITIES[near.key].name}`);
       },
       (error) => {
         setLocating(false);
-        const latest = stateRef.current;
-        setLocMessage({ text: translate(latest.lang, error && error.code === 1 ? 'locDenied' : 'locUnavailable') });
+        setLocMessage({ text: t(error?.code === GEO_PERMISSION_DENIED ? 'locDenied' : 'locUnavailable') });
       },
       { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
     );
-  }, [applyAutoUnit, applyPlanPatch, setPlanFields, showToast]);
+  }, [applyAutoUnit, applyPlanPatch, setPlanFields, showToast, stateRef]);
 
-  const setLanguage = useCallback(
-    (lang: LocaleCode) => {
-      applyPlanPatch({ lang });
-    },
-    [applyPlanPatch],
-  );
-
-  const refreshWeather = useCallback(() => {
-    const current = stateRef.current;
-    if (current.weatherMode !== 'live') return;
-    const request = ++weatherRequest.current;
-    const start = currentStart(current, translate(current.lang, 'myLocation'));
-    setPlanFields({ liveWeatherStatus: 'loading…' });
-    loadLiveWeather(start)
-      .then((weather) => {
-        if (weatherRequest.current !== request) return;
-        setWeatherSourceText(`Live — Open-Meteo fetched for ${start.label}`);
-        const latest = stateRef.current;
-        const next = { ...latest, liveWeather: weather, liveWeatherStatus: 'loaded' };
-        next.route = generateRoute(next);
-        next.routeSeq = latest.routeSeq + 1;
-        next.realRouteCoords = null;
-        stateRef.current = next;
-        setState(next);
-      })
-      .catch(() => {
-        if (weatherRequest.current !== request) return;
-        const latest = stateRef.current;
-        const next = { ...latest, liveWeather: null, liveWeatherStatus: 'unavailable (network) — showing modelled fallback' };
-        next.route = generateRoute(next);
-        next.routeSeq = latest.routeSeq + 1;
-        next.realRouteCoords = null;
-        stateRef.current = next;
-        setState(next);
-      });
-  }, [setPlanFields]);
+  const setLanguage = useCallback((lang: LocaleCode) => applyPlanPatch({ lang }), [applyPlanPatch]);
 
   useEffect(() => {
     document.documentElement.lang = state.lang;
   }, [state.lang]);
 
-  useEffect(() => {
-    refreshWeather();
-  }, [refreshWeather, state.city, state.customStart, state.weatherMode]);
-
-  useEffect(() => {
-    const route = state.route;
-    if (!route) return;
-    setRouteDetailNote(
-      state.realRouteCoords
-        ? `✓ Live street routing (OpenStreetMap, ${state.mode === 'walk' ? 'foot' : 'bike'} profile).`
-        : 'Modelled street-grid path — live routing loading…',
-    );
-    let cancelled = false;
-    checkOverpassBlockages(route)
-      .then((text) => {
-        if (!cancelled) setBlockageSourceText(text);
-      })
-      .catch(() => {
-        if (!cancelled) setBlockageSourceText('Not verified — OSM/Overpass check could not load; simulated mode available');
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [state.route, state.realRouteCoords, state.mode]);
-
-  useEffect(() => {
-    const route = state.route;
-    if (!route || state.realRouteCoords) return;
-    const seq = state.routeSeq;
-    let cancelled = false;
-    fetchRealRouting(route, state.mode)
-      .then((coords) => {
-        if (cancelled || !coords || stateRef.current.routeSeq !== seq) return;
-        setRoutingSourceText(`Live — FOSSGIS ${routingServiceName(state.mode)} route loaded`);
-        setRouteDetailNote(`✓ Live street routing (OpenStreetMap · FOSSGIS ${routingServiceName(state.mode)}) — ${coords.length} pts.`);
-        const next = { ...stateRef.current, realRouteCoords: coords };
-        stateRef.current = next;
-        setState(next);
-      })
-      .catch(() => {
-        // Keep the modelled grid, exactly as the vanilla fetcher did.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [state.route, state.routeSeq, state.mode, state.realRouteCoords]);
-
   const applyDescribe = useCallback(
     (raw: string) => {
       const result = parseDescribeText(raw);
       const current = stateRef.current;
-      const parsed = result.descriptors.map((descriptor: DescribeDescriptor) => {
-        switch (descriptor.kind) {
-          case 'time':
-            return { kind: 'time' as const, label: `⏱ ${fmtDur(descriptor.minutes ?? current.minutes)}` };
-          case 'mode':
-            return { kind: 'mode' as const, label: modeLabel(current.lang, descriptor.mode!) };
-          case 'interests':
-            return {
-              kind: 'interests' as const,
-              label: (descriptor.interests ?? []).map((category) => categoryLabel(current.lang, category)).join(' + '),
-            };
-          case 'pace':
-            return { kind: 'pace' as const, label: paceLabel(current.lang, descriptor.pace!) };
-          case 'paid':
-            return { kind: 'paid' as const, label: translate(current.lang, descriptor.paidPref === 'free' ? 'preferFree' : 'paidOk') };
-          case 'topo':
-            return { kind: 'topo' as const, label: translate(current.lang, descriptor.topo === 'flat' ? 'tFlat' : descriptor.topo === 'balanced' ? 'tBal' : 'tHills') };
-        }
-      });
-      const route = applyPlanPatch({
+      const parsed: ParsedChip[] = result.descriptors.map((descriptor) => ({
+        kind: descriptor.kind,
+        label: chipLabel(current.lang, current.minutes, descriptor),
+      }));
+      applyPlanPatch({
         ...result.updates,
         parsed,
         describeNote: result.pendingCapNote,
         pendingCapNote: result.pendingCapNote,
       });
-      void route;
       showToast(
         parsed.length
           ? 'Filled in from your words — check the chips, then Plan my loop'
           : "Couldn't pick that up — try '90 min, bike, art and parks'",
       );
     },
-    [applyPlanPatch, showToast],
+    [applyPlanPatch, showToast, stateRef],
   );
 
   const clearParsedChip = useCallback(
-    (chip: PlanState['parsed'][number]) => {
+    (chip: ParsedChip) => {
       const current = stateRef.current;
-      const patch: Partial<PlanState> = { parsed: current.parsed.filter((item) => item !== chip) };
-      if (chip.kind === 'time') patch.minutes = 90;
-      if (chip.kind === 'mode') patch.mode = 'bike';
-      if (chip.kind === 'interests') {
-        patch.interests = ['nature', 'art'];
-        patch.describeNote = '';
-        patch.pendingCapNote = '';
-      }
-      if (chip.kind === 'pace') patch.pace = 'balanced';
-      if (chip.kind === 'paid') patch.paidPref = 'free';
-      if (chip.kind === 'topo') patch.topo = 'balanced';
-      applyPlanPatch(patch);
+      applyPlanPatch({ ...CHIP_DEFAULTS[chip.kind], parsed: current.parsed.filter((item) => item !== chip) });
     },
-    [applyPlanPatch],
+    [applyPlanPatch, stateRef],
   );
 
-  const value = useMemo<PlanContextValue>(() => {
-    const route = state.route ?? generateRoute(state);
-    return {
+  const localizers = useMemo(
+    () => ({
+      t: (key: string) => translate(state.lang, key),
+      catLabel: (key: PlanState['interests'][number]) => categoryLabel(state.lang, key),
+      modeLabel: (key: PlanState['mode']) => modeLabel(state.lang, key),
+      paceLabel: (key: PlanState['pace']) => paceLabel(state.lang, key),
+    }),
+    [state.lang],
+  );
+
+  const value = useMemo<PlanContextValue>(
+    () => ({
       state,
-      route,
+      route: routeOf(state),
       personalStarts,
-      toastMessage,
-      toastVisible,
+      toastMessage: toast.message,
+      toastVisible: toast.visible,
       showToast,
       applyPlanPatch,
       setPlanFields,
-      t: (key: string) => translate(state.lang, key),
-      catLabel: (key) => categoryLabel(state.lang, key),
-      modeLabel: (key) => modeLabel(state.lang, key),
-      paceLabel: (key) => paceLabel(state.lang, key),
+      ...localizers,
       fmtDist: (km: number) => fmtDist(state, km),
-      fmtDistAlt: (km: number) => {
-        return state.unit === 'mi' ? `${km.toFixed(1)} km` : `${(km * 0.621371).toFixed(1)} mi`;
-      },
-      fmtDistDual: (km: number) => `${fmtDist(state, km)} (${state.unit === 'mi' ? `${km.toFixed(1)} km` : `${(km * 0.621371).toFixed(1)} mi`})`,
-      fmtSpeed: (kmh: number) => (state.unit === 'mi' ? `~${(kmh * 0.621371).toFixed(1).replace(/\.0$/, '')} mph` : `~${kmh} km/h`),
+      fmtDistAlt: (km: number) => fmtDistAlt(state, km),
+      fmtDistDual: (km: number) => fmtDistDual(state, km),
+      fmtSpeed: (kmh: number) => fmtSpeed(state, kmh),
       locMessage,
       setLocMessage,
       locating,
@@ -566,10 +447,14 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       setLanguage,
       sheetState,
       setSheetState,
+      panelView,
+      showPlanView,
       goToStops,
       focus,
       focusOnStop,
       clearFocus,
+      selectedStop,
+      selectStop: setSelectedStop,
       settingsOpen,
       setSettingsOpen,
       upgradeOpen,
@@ -586,42 +471,46 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       applyDescribe,
       clearParsedChip,
       refreshWeather,
-    };
-  }, [
-    state,
-    personalStarts,
-    toastMessage,
-    toastVisible,
-    showToast,
-    applyPlanPatch,
-    setPlanFields,
-    locMessage,
-    locating,
-    requestMyLocation,
-    applySavedStart,
-    savePersonalStart,
-    deletePersonalStart,
-    selectCity,
-    setLanguage,
-    sheetState,
-    setSheetState,
-    goToStops,
-    focus,
-    focusOnStop,
-    clearFocus,
-    settingsOpen,
-    upgradeOpen,
-    addStartOpen,
-    notice,
-    onRoute,
-    routingSourceText,
-    weatherSourceText,
-    blockageSourceText,
-    routeDetailNote,
-    applyDescribe,
-    clearParsedChip,
-    refreshWeather,
-  ]);
+    }),
+    [
+      state,
+      personalStarts,
+      toast.message,
+      toast.visible,
+      showToast,
+      applyPlanPatch,
+      setPlanFields,
+      localizers,
+      locMessage,
+      locating,
+      requestMyLocation,
+      applySavedStart,
+      savePersonalStart,
+      deletePersonalStart,
+      selectCity,
+      setLanguage,
+      sheetState,
+      panelView,
+      showPlanView,
+      goToStops,
+      focus,
+      focusOnStop,
+      clearFocus,
+      selectedStop,
+      settingsOpen,
+      upgradeOpen,
+      addStartOpen,
+      notice,
+      onRoute,
+      routingSourceText,
+      weatherSourceText,
+      blockageSourceText,
+      routeDetailNote,
+      applyDescribe,
+      clearParsedChip,
+      refreshWeather,
+    ],
+  );
 
   return <PlanContext.Provider value={value}>{children}</PlanContext.Provider>;
 }
@@ -631,3 +520,6 @@ export function usePlan(): PlanContextValue {
   if (!value) throw new Error('usePlan must be used inside PlanProvider');
   return value;
 }
+
+/** The whole context value, for helpers that take "the plan" as one argument. */
+export type Plan = PlanContextValue;
