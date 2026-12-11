@@ -1,19 +1,6 @@
-  :global(.route-pill){position:absolute;top:calc(72px + env(safe-area-inset-top,0px));left:12px;right:auto;z-index:25;background:var(--ink);color:var(--bg);border-radius:999px;padding:9px 16px;font-size:13.5px;font-weight:500;white-space:nowrap;max-width:min(78vw,620px);overflow:hidden;text-overflow:ellipsis;box-shadow:var(--shadow-sm);display:flex;gap:6px;align-items:baseline}
-  @media(min-width:901px){:global(.route-pill){left:16px}}
-  @media(prefers-color-scheme:dark){:global(.route-pill){background:#eef2ef;color:#131815}}
-  :global(.route-pill) :global(#routeName){font-weight:700}
-  :global(.route-pill)>*{flex:none}
-  :global(.route-pill) :global(#routeName){flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-  @media(max-width:640px){:global(.route-pill){font-size:12px;padding:8px 12px;gap:5px}}
-  :global(.route-pill) b{font-weight:700}
-  :global(.route-pill) :global(#pillBackBy){color:var(--sun)}
-  /* In dark scheme the pill flips to a light surface, where the dark
-     scheme's light-amber --sun would wash out — use the light scheme's
-     deeper amber there instead. */
-  @media(prefers-color-scheme:dark){:global(.route-pill) :global(#pillBackBy){color:#b97a1a}}
-  :global(.route-pill) :global(.pill-sep){opacity:.5}
-  :global(.route-pill) :global(.pill-dist){display:none}
-  :global(.stats) :global(.stat):nth-child(5),:global(.stats) :global(.stat):nth-child(6){display:none}
-  :global(.route-pill):empty{display:none}
+  :global(.route-pill){flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 16px;border-radius:999px;border:0;background:var(--color-surface);color:var(--color-ink);box-shadow:var(--shadow-float);font-size:15px;font-weight:600;text-align:left}
+  :global(.route-pill) svg{flex:none}
+  :global(.route-pill-text){flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media(min-width:1024px){:global(.route-pill){box-shadow:none;border:1px solid var(--color-line)}}
 
 .modRoot{--mod-root:1}

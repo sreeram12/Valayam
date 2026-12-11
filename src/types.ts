@@ -14,7 +14,6 @@ export type WeatherMode = 'live' | 'clear' | 'rain' | 'wind';
 export type WeatherCondition = 'clear' | 'rain' | 'wind' | 'storm';
 export type VisitKind = 'ticketed-indoor' | 'free-indoor' | 'outdoor' | 'food' | 'scenic-ride';
 export type StopMode = 'entry' | 'passby';
-export type SheetState = 'minimized' | 'peek' | 'expanded';
 
 export interface Category {
   label: string;
@@ -162,6 +161,12 @@ export interface PlannedRoute {
   budget: number;
   pace: PaceId;
   entryCostTotal: number;
+  /**
+   * Where the way home bends through, when going straight back would retrace
+   * the way out (e.g. a single stop). Not a stop: it only shapes the route,
+   * and the final leg's time and distance already include it.
+   */
+  returnVia?: Coordinates & { name: string };
 }
 
 export interface ParsedChip {

@@ -14,7 +14,8 @@ export async function fetchRealRouting(
   mode: ModeId,
   signal?: AbortSignal,
 ): Promise<[number, number][] | null> {
-  const pointsArr = [route.start, ...route.stops, route.start];
+  // The way home bends through returnVia when going straight back would retrace the way out.
+  const pointsArr = [route.start, ...route.stops, ...(route.returnVia ? [route.returnVia] : []), route.start];
   if (pointsArr.length < 2) return null;
   const coordString = pointsArr.map((point) => `${point.lng},${point.lat}`).join(';');
   const service = routingServiceName(mode);

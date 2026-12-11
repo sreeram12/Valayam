@@ -1,12 +1,8 @@
-  :global(.time-big){display:flex;align-items:baseline;gap:10px;margin-bottom:2px}
-  :global(.time-big) :global(.tv){font-size:20px;font-weight:700;letter-spacing:-.01em}
-  :global(.time-big) :global(.td){font-size:13px;color:var(--accent);font-weight:500}
-  /* The range input has no intrinsic full width — without this it
-     renders at the browser's short default width inside the field. */
-  :global(#timeRange){display:block;width:100%;accent-color:var(--accent);margin:var(--space-label) 0 2px}
-  /* Time chips wrap onto a second row instead of scrolling sideways —
-     a half-clipped last chip read as broken to testers. */
-  :global(.time-chips--wrap){flex-wrap:wrap;overflow-x:visible}
-  :global(.scroll-row.time-chips--wrap)::after{content:none}
+  :global(.time-block){display:flex;flex-direction:column;gap:8px}
+  :global(.time-head){display:flex;align-items:center;justify-content:space-between;gap:8px}
+  :global(.time-head)>:global(.leave){flex:0 1 auto;min-width:0;display:flex;flex-direction:column;align-items:flex-end}
+  :global(.time-title){font-size:15px;font-weight:700;flex:none}
+  :global(.tchip){flex:none;min-width:64px;min-height:48px;padding:0 12px;border-radius:14px;font-size:16px;font-weight:700;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-ink)}
+  :global(.tchip)[aria-pressed="true"]{border-color:var(--color-accent);background:var(--color-accent);color:var(--color-on-accent)}
 
 .modRoot{--mod-root:1}

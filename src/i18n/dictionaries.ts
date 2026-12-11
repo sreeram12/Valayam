@@ -1,4 +1,5 @@
 import type { CategoryId, LocaleCode, ModeId, PaceId } from '../types';
+import { V2_I18N } from './v2strings';
 
 export const I18N = {
   "en": {
@@ -2019,3 +2020,7 @@ export const PACE_I18N = {
     ]
   }
 } as unknown as Record<LocaleCode, Record<PaceId, readonly [string, string]>>;
+
+// The v2 screens' strings live in their own file; merge them in so t() and
+// the completeness test see one dictionary per locale.
+for (const lang of Object.keys(V2_I18N) as LocaleCode[]) Object.assign(I18N[lang], V2_I18N[lang]);

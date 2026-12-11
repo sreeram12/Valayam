@@ -4,6 +4,7 @@ import { backByMins, fmtClock, fmtCost, fmtDist, fmtDur, startMinutes } from '..
 import { hoursWarning, isLateStart, stopTimes, type StopTime } from '../../engine/hours';
 import { formatTemp } from '../../engine/units';
 import { weatherSpeedFactor } from '../../engine/weather';
+import { fill } from '../../i18n';
 import type { Plan } from '../../state/PlanContext';
 import type { PlannedRoute } from '../../types';
 
@@ -13,12 +14,17 @@ import type { PlannedRoute } from '../../types';
  * (the route pill, sheet header and quick-start card use them too).
  */
 
-export function routeDisplayName(plan: Plan): string {
-  const { route } = plan;
+/** "Nature & Art loop": named after the first two stops' main categories. */
+export function routeDisplayName(plan: Plan, route: PlannedRoute = plan.route): string {
   if (!route.stops.length) return '';
   const cn1 = plan.catLabel(route.stops[0]!.cats[0]!);
   const cn2 = route.stops.length > 1 ? plan.catLabel(route.stops[1]!.cats[0]!) : '';
-  return `The ${cn1}${cn2 && cn2 !== cn1 ? ` & ${cn2}` : ''} Loop`;
+  return cn2 && cn2 !== cn1 ? fill(plan.t('v2LoopName2'), { a: cn1, b: cn2 }) : fill(plan.t('v2LoopName1'), { a: cn1 });
+}
+
+/** "3 stops" / "1 stop". */
+export function stopsCountText(plan: Plan, count: number): string {
+  return count === 1 ? plan.t('v2Stops1') : fill(plan.t('v2StopsN'), { n: count });
 }
 
 export function interestsSummaryText(plan: Plan): string {
@@ -49,7 +55,11 @@ export function mapsUrl(plan: Plan): string {
   const { state, route } = plan;
   const cityName = CITIES[state.city].name;
   const startQ = mapsQ(route.start, route.start.label, true, cityName);
-  const waypoints = route.stops.map((stop) => mapsQ(stop, stop.name, false, cityName)).join('|');
+  // Coordinates (not a name) for the bend home, so Maps takes the same wider way back.
+  const waypoints = [
+    ...route.stops.map((stop) => mapsQ(stop, stop.name, false, cityName)),
+    ...(route.returnVia ? [`${route.returnVia.lat},${route.returnVia.lng}`] : []),
+  ].join('|');
   return (
     `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(startQ)}` +
     `&destination=${encodeURIComponent(startQ)}${waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : ''}` +

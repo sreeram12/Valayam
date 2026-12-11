@@ -1,77 +1,88 @@
-  :global(.app){max-width:1280px;margin:0 auto}
-  :global(.stage){position:relative;height:var(--app-h,100dvh);min-height:620px;max-height:980px;overflow:hidden;background:#dde5df}
-  @media(max-width:640px){:global(.stage){height:100dvh;min-height:560px;max-height:none}}
-  :global(.gen-btn){width:100%;border:none;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:14px;font-size:16px;font-weight:700;min-height:52px;letter-spacing:.01em}
-  :global(.gen-btn):active{transform:translateY(1px)}
-  /* ===== Phone / tablet layout <1024px: an app shell, not a page =====
-     The document never scrolls: the map fills the screen, the Plan sheet
-     floats over it, and the Stops list (.below) is its own scrolling
-     panel that slides up over the lower part of the map. This keeps the
-     sheet handle and top bar on screen and avoids page rubber-banding
-     inside an iOS web view. */
+  /* ===== App shell =====
+     Phone (<1024px): the map fills the screen and each screen floats its
+     controls over it (top bar, bottom sheet or cards). The document never
+     scrolls; sheets scroll inside themselves.
+     Desktop (>=1024px): a sidebar holds the current screen beside a
+     full-height map. */
+  :global(.app){position:relative;height:100dvh;overflow:hidden}
+  :global(.stage){position:absolute;inset:0;overflow:hidden;background:var(--color-map-land)}
+  html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+  :global(.desk-sidebar){display:none}
+  /* Shown by App when the lazy map chunk fails (lives here, not in MapView's CSS, which didn't load). */
+  :global(.map-unavailable){display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);background:var(--color-map-land)}
+
+  /* ===== Shared v2 building blocks (used by every screen) ===== */
+  :global(.v2-btn){display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 20px;border-radius:999px;font-weight:700;font-size:16px;text-decoration:none;border:0;line-height:1.2;text-align:center}
+  :global(.v2-btn):active{transform:translateY(1px)}
+  :global(.v2-pri){background:var(--color-accent);color:var(--color-on-accent)}
+  :global(.v2-pri):hover{filter:brightness(1.06)}
+  :global(.v2-sec){background:transparent;color:var(--color-ink);border:1px solid var(--color-btn-line)}
+  :global(.v2-sec):hover{background:var(--color-seg)}
+  :global(.v2-big){min-height:56px;font-size:17px}
+  :global(.v2-ib){width:48px;height:48px;min-height:48px;border-radius:999px;border:0;background:var(--color-surface);color:var(--color-ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-float);flex:none;padding:0;text-decoration:none}
+  :global(.v2-ib):disabled{opacity:.55}
+  :global(.v2-chip){display:inline-flex;align-items:center;gap:6px;min-height:48px;padding:0 16px;border-radius:999px;border:1px solid var(--color-chip-line);background:var(--color-surface);color:var(--color-ink);font-size:15px;font-weight:600;white-space:nowrap;flex:none}
+  :global(.v2-chip)[aria-pressed="true"]{background:var(--color-soft);border-color:var(--color-accent);color:var(--color-soft-ink)}
+  :global(.v2-lbl){margin:0;font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--color-muted)}
+  :global(.v2-row-scroll){display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin:0 -20px;padding:2px 20px;scroll-padding:0 20px}
+  :global(.v2-row-scroll)::-webkit-scrollbar{display:none}
+  :global(.v2-row-scroll)::after{content:"";flex:none;width:4px}
+  :global(.v2-seg){display:grid;gap:4px;padding:4px;border-radius:16px;background:var(--color-seg)}
+  :global(.v2-seg)>button{min-height:48px;border-radius:12px;border:0;font-size:15px;font-weight:600;background:transparent;color:var(--color-seg-ink);padding:4px 6px;line-height:1.15}
+  :global(.v2-seg)>button[aria-pressed="true"]{background:var(--color-surface);color:var(--color-soft-ink);box-shadow:0 1px 3px rgba(28,36,32,.18)}
+  :global(.v2-sheet){background:var(--color-bg);color:var(--color-ink);display:flex;flex-direction:column;min-height:0}
+  :global(.v2-handle){display:flex;justify-content:center;padding:10px 0 6px;flex:none}
+  :global(.v2-handle) span{width:36px;height:4px;border-radius:999px;background:var(--color-btn-line)}
+  :global(.v2-card){display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:var(--color-surface);border:1px solid var(--color-line)}
+  :global(.v2-card) h2{margin:0;font-size:19px;line-height:1.25;font-weight:800}
+  :global(.v2-card) p{margin:0;font-size:15px;line-height:1.45;color:var(--color-muted)}
+  :global(.v2-footer){flex:none;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--color-line);background:var(--color-bg)}
+  :global(.v2-scroll){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+
   @media(max-width:1023.98px){
-    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
-    :global(.app){height:100dvh;overflow:hidden;position:relative}
-    :global(.stage){height:100dvh;min-height:0;max-height:none}
-    :global(.app) :global(.below){position:fixed;left:0;right:0;bottom:0;top:max(34dvh,250px);z-index:31;max-width:none;margin:0;padding:0 20px calc(40px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border-radius:24px 24px 0 0;border-top:1px solid var(--line);box-shadow:0 -8px 32px rgba(19,24,21,.14);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.32,.72,.28,1),visibility 0s linear .28s}
-    :global(.app):global(.phone-stops) :global(.below){transform:none;visibility:visible;transition:transform .28s cubic-bezier(.32,.72,.28,1)}
-    :global(.app):global(.phone-stops) :global(.sheet-bottom){display:none}
-    :global(.app):global(.phone-stops) :global(.weather-chip){display:none}
-    :global(.app) :global(.below) :global(.stops-bar){margin:0 -20px;padding:6px 20px}
+    /* Phone sheets: rounded top, shadow up onto the map. */
+    :global(.stage) :global(.v2-sheet){position:absolute;left:0;right:0;bottom:0;z-index:30;border-radius:28px 28px 0 0;box-shadow:var(--shadow-sheet)}
+    :global(.v2-topbar){position:absolute;top:calc(16px + env(safe-area-inset-top,0px));left:16px;right:16px;z-index:31;display:flex;gap:8px;align-items:center}
   }
-  /* ===== Desktop layout ≥1024px: left sidebar + full-height map ===== */
+
+  /* ===== Desktop layout >=1024px: sidebar + full-height map ===== */
   :global(.desk-chrome),:global(.desk-rail){display:none}
   @media(min-width:1024px){
-    html,body{height:100%}
-    body{overflow:hidden;font-size:15.5px}
-    :global(.app){max-width:none;margin:0;height:100dvh;display:flex;align-items:stretch}
-    :global(.stage){flex:1 1 auto;min-width:0;height:100dvh;min-height:0;max-height:none}
-    :global(.desk-sidebar){flex:none;width:400px;height:100dvh;display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--line);position:relative;z-index:35}
+    body{font-size:15.5px}
+    :global(.app){display:flex;align-items:stretch}
+    :global(.stage){position:relative;inset:auto;flex:1 1 auto;min-width:0;height:100dvh}
+    :global(.desk-sidebar){flex:none;width:400px;height:100dvh;display:flex;flex-direction:column;background:var(--color-bg);border-right:1px solid var(--color-line);position:relative;z-index:35}
     @media(min-width:1600px){:global(.desk-sidebar){width:440px}}
-    :global(.desk-chrome){display:flex;align-items:center;gap:6px;padding:10px 14px 8px;border-bottom:1px solid var(--line);flex:none}
-    :global(.desk-tab){border:none;background:transparent;color:var(--muted);font-weight:600;font-size:14px;border-radius:999px;padding:7px 13px;min-height:36px;cursor:pointer}
-    :global(.desk-tab):hover{background:var(--chip);color:var(--ink)}
-    :global(.desk-tab)[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
-    :global(.desk-collapse){margin-left:auto;width:36px;height:36px;min-height:36px;border:none;background:var(--chip);border-radius:50%;color:var(--muted);font-size:15px;display:grid;place-items:center;padding:0;flex:none;cursor:pointer}
-    :global(.desk-collapse):hover{color:var(--ink)}
-    :global(.desk-scroll){flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 18px 28px}
-    :global(.desk-scroll) :global(.top-float){position:static;display:flex;gap:6px;padding:12px 0 4px}
-    :global(.desk-scroll) :global(.top-float) :global(.icon-float){width:44px;height:44px;min-height:44px}
-    :global(.desk-scroll) :global(.search-pill) :global(.time-input){width:92px}
-    :global(.desk-scroll) :global(.loc-msg){position:static;margin-top:8px}
-    :global(.desk-scroll) :global(.sheet-bottom){position:static;width:auto;height:auto;max-height:none;overflow:visible;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;border:none;border-radius:0;box-shadow:none;padding:0}
-    :global(.desk-scroll) :global(.sheet-handle-wrap),:global(.desk-scroll) :global(.sheet-min-btn){display:none!important}
-    /* Quick-start first (Option A) on desktop too: the Plan tab opens
-       on the quick-start card; the full controls appear when the sheet
-       is expanded via Customise. */
-    :global(.desk-scroll) :global(.sheet-controls){display:none}
-    :global(.desk-scroll) :global(.sheet-bottom):global(.expanded) :global(.sheet-controls){display:block;border-top:1px solid var(--line);margin-top:var(--space-section);padding-top:var(--space-section)}
-    :global(.desk-scroll) :global(.below){max-width:none;margin:0;padding:4px 0 0}
-    :global(.desk-scroll) :global(.stops-bar),:global(.desk-scroll) :global(.see-stops-row){display:none!important}
-    :global(.route-pill){left:16px;top:16px}
-    :global(.weather-chip){left:16px;top:64px}
-    :global(.map-layer) :global(.maplibregl-ctrl-top-right){transform:none}
-    :global(.map-layer) :global(.maplibregl-ctrl-bottom-right){margin-bottom:10px;margin-right:2px}
+    :global(.desk-chrome){display:flex;align-items:center;gap:6px;padding:10px 14px;border-bottom:1px solid var(--color-line);flex:none;background:var(--color-surface)}
+    :global(.desk-sidebar){container-type:inline-size}
+    :global(.desk-brand){display:flex;flex:none;margin-right:4px}
+    :global(.desk-brand) svg{border-radius:9px}
+    @container (max-width:350px){:global(.desk-brand){display:none}}
+    :global(.desk-tabs){display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--color-seg)}
+    :global(.desk-tab){border:none;background:transparent;color:var(--color-seg-ink);font-weight:700;font-size:14px;border-radius:10px;padding:8px 14px;min-height:40px}
+    :global(.desk-tab):hover{color:var(--color-ink)}
+    :global(.desk-tab)[aria-pressed="true"]{background:var(--color-surface);color:var(--color-soft-ink);box-shadow:0 1px 3px rgba(28,36,32,.18)}
+    :global(.desk-onroute){font-weight:800;font-size:15px;color:var(--color-accent);padding:0 6px}
+    :global(.desk-collapse){margin-left:auto;width:40px;height:40px;min-height:40px;border:none;background:var(--color-seg);border-radius:50%;color:var(--color-muted);font-size:16px;display:grid;place-items:center;padding:0;flex:none}
+    :global(.desk-collapse):hover{color:var(--color-ink)}
+    /* The screen fills the sidebar: its own sheet scrolls, its footer stays put. */
+    :global(.desk-scroll){flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+    :global(.desk-scroll) :global(.v2-sheet){flex:1 1 auto}
+    :global(.desk-scroll) :global(.v2-handle){display:none}
+    :global(.desk-scroll) :global(.v2-topbar){display:flex;gap:8px;align-items:center;padding:14px 16px 4px}
     :global(.app):global(.side-collapsed) :global(.desk-sidebar){width:56px}
     :global(.desk-resize){position:absolute;top:0;right:-5px;width:10px;height:100%;cursor:col-resize;z-index:40;touch-action:none}
     :global(.desk-resize)::after{content:"";position:absolute;top:0;bottom:0;left:4px;width:2px;background:transparent;transition:background .15s}
-    :global(.desk-resize):hover::after,:global(.desk-resize):focus-visible::after{background:var(--accent)}
+    :global(.desk-resize):hover::after,:global(.desk-resize):focus-visible::after{background:var(--color-accent)}
     :global(.desk-resize):focus-visible{outline:none}
     :global(.app):global(.side-collapsed) :global(.desk-resize){display:none}
     :global(.app):global(.side-collapsed) :global(.desk-chrome),:global(.app):global(.side-collapsed) :global(.desk-scroll){display:none}
-    :global(.app):global(.side-collapsed) :global(.desk-rail){display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;height:100%;border:none;background:transparent;color:var(--ink);padding:14px 0;cursor:pointer;text-align:center}
-    :global(.desk-rail-text){writing-mode:vertical-rl;font-size:13px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:60%}
-    :global(.desk-rail-meta){writing-mode:vertical-rl;font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
-    :global(.desk-rail-chev){font-size:15px;color:var(--muted)}
+    :global(.app):global(.side-collapsed) :global(.desk-rail){display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;height:100%;border:none;background:transparent;color:var(--color-ink);padding:14px 0;text-align:center}
+    :global(.desk-rail-text){writing-mode:vertical-rl;font-size:13px;font-weight:600;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:80%}
+    :global(.desk-rail-chev){font-size:15px;color:var(--color-muted)}
     :global(.sheet-overlay){align-items:center;padding:24px}
-    :global(.sheet-overlay) :global(.sheet){max-width:520px;border-radius:20px;max-height:calc(100dvh - 48px)}
-    :global(.chip):hover,:global(.tchip):hover,:global(.int-row):hover,:global(.mode-btn):hover,:global(.pace-btn):hover,:global(.cond-btn):hover,:global(.unit-btn):hover,:global(.rbtn):hover,:global(.ps-mini):hover{background:var(--chip)}
-    :global(.chip)[aria-pressed="true"]:hover{background:var(--ink);color:var(--bg)}
-    @media(prefers-color-scheme:dark){:global(.chip)[aria-pressed="true"]:hover{background:#eef2ef;color:#131815}}
-    :global(.tchip)[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}
-    a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+    :global(.v2-chip):hover{border-color:var(--color-accent)}
+    :global(.map-layer) :global(.maplibregl-ctrl-bottom-right){margin-bottom:10px;margin-right:2px}
   }
-  /* Shown by App when the lazy map chunk fails (lives here, not in MapView's CSS, which didn't load). */
-  :global(.map-unavailable){display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);background:var(--chip)}
 
 .modRoot{--mod-root:1}

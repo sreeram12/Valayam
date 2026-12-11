@@ -1,0 +1,34 @@
+  :global(.plan-sheet){max-height:calc(100dvh - 96px - env(safe-area-inset-top,0px))}
+  :global(.plan-body){padding:0 20px 4px;display:flex;flex-direction:column;gap:14px}
+  :global(.plan-footer)>:global(.v2-btn){width:100%}
+  :global(.plan-footer){flex:none;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px))}
+  :global(.plan-float){position:absolute;left:16px;right:16px;top:-64px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
+  :global(.plan-float)>*{pointer-events:auto}
+  :global(.reach-chip){padding:6px 10px;border-radius:999px;background:var(--color-surface);font-size:12px;font-weight:700;color:var(--color-accent);box-shadow:0 1px 4px rgba(28,36,32,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  :global(.plan-float) :global(#locBtn)[aria-pressed="true"]{background:var(--color-accent);color:var(--color-on-accent)}
+  :global(.plan-weather),:global(.plan-h){display:none}
+  @media(min-width:1024px){
+    /* Sidebar Plan: one quiet info line, headed sections, wrapping chips,
+       and "Find loops" right after the content rather than pinned. */
+    :global(.plan-float){position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;padding:2px 12px 0 20px;pointer-events:auto}
+    :global(.plan-weather){display:block;grid-column:1;font-size:13px;font-weight:600;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    :global(.plan-float) :global(.reach-chip){grid-column:1;padding:0;background:none;box-shadow:none;font-size:13px}
+    :global(.plan-float) :global(#locBtn){grid-column:2;grid-row:1 / span 2}
+    :global(.plan-float) :global(.v2-ib){width:40px;height:40px;min-height:40px;box-shadow:none;background:transparent;color:var(--color-muted)}
+    :global(.plan-float) :global(.v2-ib):hover{background:var(--color-seg);color:var(--color-ink)}
+    :global(.plan-h){display:block;margin:6px 0 -4px;font-size:15px;font-weight:700;color:var(--color-ink)}
+    :global(.plan-body){padding:8px 20px 4px;gap:14px;flex:none}
+    :global(.plan-body) :global(.v2-row-scroll){flex-wrap:wrap;overflow:visible;margin:0;padding:0}
+    :global(.plan-body) :global(.v2-row-scroll)::after{display:none}
+    :global(.plan-body) :global(#timeChips){display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+    :global(.plan-body) :global(#timeChips) :global(.tchip){min-width:0;white-space:nowrap;padding:0 8px;font-size:15px}
+    :global(.plan-body) :global(.v2-chip){min-height:44px;padding:0 14px;font-size:14px}
+    :global(.plan-footer){position:sticky;bottom:0;background:var(--color-bg);padding:12px 20px 20px}
+    :global(.plan-body) :global(.time-head){flex-direction:column;align-items:flex-start;gap:0}
+    :global(.plan-body) :global(.time-head)>:global(.leave){align-items:flex-start}
+    :global(.plan-body) :global(.leave-toggle){text-align:left;min-height:32px;padding:0}
+    /* Weather sits in the info line; language lives in Settings. */
+    :global(.desk-scroll) :global(.weather-chip),:global(.desk-scroll) :global(.v2-topbar) :global(#langBtn){display:none}
+  }
+
+.modRoot{--mod-root:1}

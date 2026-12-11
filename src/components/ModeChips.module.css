@@ -1,25 +1,6 @@
-  /* mode row */
-  :global(.mode-row){display:flex;gap:4px}
-  :global(.mode-btn){flex:1;border:none;background:transparent;color:var(--muted);border-radius:999px;padding:6px 2px;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:6px;min-height:40px}
-  :global(.mode-btn) svg{width:20px;height:20px;color:currentColor;flex:none}
-  :global(.mode-btn)>span{display:block}
-  :global(.mode-btn) :global(.ms){display:none!important}
-  :global(.mode-btn) :global(.mt){font-weight:600;font-size:13px;line-height:1.1}
-  :global(.mode-btn) :global(.ms){font-size:11px;color:var(--faint);font-weight:400}
-  :global(.mode-btn)[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
-  :global(.mode-btn)[aria-pressed="true"] :global(.ms){color:var(--accent);opacity:.8}
-  /* chips rows: single scrollable row, no wrap, no overflow past viewport */
-  :global(.scroll-row){display:flex;flex-wrap:nowrap;gap:7px;overflow-x:auto;padding:2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-  :global(.scroll-row)::-webkit-scrollbar{display:none}
-  /* End spacer: trailing padding is unreliable inside scroll
-     containers, so the last chip gets real breathing room from a
-     flex spacer instead of sitting clipped against the sheet edge. */
-  :global(.scroll-row)::after{content:"";flex:none;width:var(--space-label)}
-  :global(.chip){flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:500;font-size:13.5px;min-height:36px;display:inline-flex;align-items:center;gap:6px}
-  :global(.chip) :global(.dot){display:none}
-  :global(.chip)[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-  @media(prefers-color-scheme:dark){:global(.chip)[aria-pressed="true"]{background:#eef2ef;color:#131815;border-color:#eef2ef}}
-  :global(.tchip){flex:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-weight:500;font-size:13.5px;min-height:36px}
-  :global(.tchip)[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+  /* Travel mode: 4-way segmented control with icon over label. */
+  :global(.mode-seg){grid-template-columns:repeat(4,minmax(0,1fr))}
+  :global(.mode-seg)>:global(.mode-btn){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;font-size:12px;font-weight:700}
+  :global(.mode-name){max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 .modRoot{--mod-root:1}

@@ -12,7 +12,7 @@ import type {
   StartingPoint,
 } from '../types';
 import { catCounts } from './categories';
-import { currentStart, isExposed, isSheltered, legInfo } from './geo';
+import { currentStart, haversine, isExposed, isSheltered, legInfo } from './geo';
 import { effectiveWeather } from './weather';
 
 export function effStayMins(place: Place, paceKey: PaceId): number {
@@ -118,6 +118,21 @@ export interface GenerateOptions {
    * predictable: see trimToFit.
    */
   ordered?: PlannedStop[];
+  /**
+   * Bend the way home through a nearby place when it would otherwise retrace
+   * the way out (default true). Off only for parity tests against the old
+   * engine, which never did this.
+   */
+  widenReturn?: boolean;
+}
+
+/** Closer than this to the start, a place IS the start (e.g. starting at a park that is also a stop). */
+const AT_START_KM = 0.15;
+
+/** True when a place is the start point itself, by name or by being within a stone's throw of it. */
+export function isAtStart(place: Place, start: { lat: number; lng: number; label?: string }): boolean {
+  if (start.label && place.name.trim().toLowerCase() === start.label.trim().toLowerCase()) return true;
+  return haversine(place, start) < AT_START_KM;
 }
 
 export function generateRoute(state: PlanState, options: GenerateOptions = {}): PlannedRoute {
@@ -141,7 +156,8 @@ export function generateRoute(state: PlanState, options: GenerateOptions = {}): 
   let pool = options.ordered
     ? []
     : city.pois.filter(
-        (place) => !state.banned[place.name] && place.visitKind !== 'scenic-ride' && !visited.has(place.name),
+        (place) =>
+          !state.banned[place.name] && place.visitKind !== 'scenic-ride' && !visited.has(place.name) && !isAtStart(place, start),
       );
   const fitCounts = catCounts(state.city);
   let guard = 0;
@@ -287,6 +303,17 @@ export function generateRoute(state: PlanState, options: GenerateOptions = {}): 
   if (stops.length && finalInfo) {
     legs.push({ from: ('name' in current ? current.name : current.label) || '', to: 'Back to start', dist: distanceHome, mins: timeHome, info: finalInfo });
   }
+  let returnVia: PlannedRoute['returnVia'];
+  if (options.widenReturn !== false && stops.length && finalInfo) {
+    const usedSoFar =
+      legs.reduce((sum, leg) => sum + leg.mins, 0) + stops.reduce((sum, place) => sum + (place.effMins || place.mins), 0);
+    const widened = widenReturnLeg(state, start, stops, current as Place, finalInfo, budget - usedSoFar);
+    if (widened) {
+      returnVia = widened.via;
+      const last = legs[legs.length - 1]!;
+      legs[legs.length - 1] = { ...last, dist: widened.info.dist, mins: widened.info.mins, info: widened.info };
+    }
+  }
   const moveMins = legs.reduce((sum, leg) => sum + leg.mins, 0);
   const stayMins = stops.reduce((sum, place) => sum + (place.effMins || place.mins), 0);
   const distKm = legs.reduce((sum, leg) => sum + ((leg.info && leg.info.streetKm) || leg.dist * 1.35), 0);
@@ -307,6 +334,7 @@ export function generateRoute(state: PlanState, options: GenerateOptions = {}): 
     budget,
     pace: state.pace,
     entryCostTotal,
+    ...(returnVia ? { returnVia } : {}),
   };
 }
 
@@ -361,3 +389,118 @@ export function scenicRideAlternate(state: PlanState): ScenicRideAlternate | nul
 }
 
 export { MODES };
+
+/**
+ * How far from the start a loop can actually go, in km: the farthest of the
+ * city's places that fits an out-and-back (both legs at street distance plus
+ * the shortest stay the pace allows) inside the time budget. Loops only ever
+ * visit these places, so the reach ring shows where loops can go rather than
+ * how far the mode could travel. Falls back to a small radius when nothing fits.
+ */
+export function loopReachKm(state: PlanState): number {
+  const city = CITIES[state.city];
+  const start = currentStart(state);
+  const budget = state.minutes - state.extra;
+  let farthest = 0;
+  for (const place of city?.pois ?? []) {
+    if (state.banned[place.name] || place.visitKind === 'scenic-ride') continue;
+    const there = legInfo(state, start, place, state.mode).mins;
+    const back = legInfo(state, place, start, state.mode).mins;
+    if (!planStopDwell(place, state.pace, state.paidPref, budget - there - back)) continue;
+    farthest = Math.max(farthest, legInfo(state, start, place, state.mode).dist);
+  }
+  // A little padding so the outermost markers sit inside the ring, not on it.
+  return farthest > 0 ? farthest * 1.08 + 0.2 : 0.8;
+}
+
+/** Compass bearing from a to b, in degrees. */
+function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const toRad = Math.PI / 180;
+  const y = Math.sin((b.lng - a.lng) * toRad) * Math.cos(b.lat * toRad);
+  const x =
+    Math.cos(a.lat * toRad) * Math.sin(b.lat * toRad) -
+    Math.sin(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.cos((b.lng - a.lng) * toRad);
+  return ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360;
+}
+
+/** Return legs shorter than this are left alone: a detour would be noise. */
+const MIN_WIDEN_KM = 0.45;
+/** Out and home closer than this (degrees apart, seen from the start) count as the same way. */
+const SAME_WAY_DEG = 35;
+
+/**
+ * When the way home would retrace the way out (one stop, or the last stop
+ * lies in about the same direction as the first), bend it through a real
+ * place off to one side, so the loop is a loop. Only known places are used
+ * as the bend (they are on land and reachable), never a stop or the start,
+ * and only when the longer way home still fits the time left.
+ */
+function widenReturnLeg(
+  state: PlanState,
+  start: StartingPoint | CustomStart,
+  stops: PlannedStop[],
+  last: Place,
+  direct: ReturnType<typeof legInfo>,
+  minutesLeft: number,
+): { via: NonNullable<PlannedRoute['returnVia']>; info: ReturnType<typeof legInfo> } | null {
+  const d = direct.dist;
+  if (d < MIN_WIDEN_KM) return null;
+  if (stops.length > 1) {
+    const diff = Math.abs(bearing(start, stops[0]!) - bearing(start, last));
+    if (Math.min(diff, 360 - diff) > SAME_WAY_DEG) return null;
+  }
+  const city = CITIES[state.city];
+  const used = new Set(stops.map((stop) => stop.name));
+  // The bend should sit beside the return leg: roughly halfway along it and
+  // 22-60% of its length off to one side, so the loop opens up without
+  // turning into a second trip.
+  const mid = { lat: (last.lat + start.lat) / 2, lng: (last.lng + start.lng) / 2 };
+  const candidates = [...city.pois, ...city.starts.map((point) => ({ ...point, name: point.label }))].filter(
+    (place) => !used.has(place.name) && !isAtStart(place as Place, start) && haversine(place, last) > 0.15,
+  );
+  // On a multi-stop loop, bend away from the other stops so the way home
+  // doesn't cut back through them.
+  const others = stops.slice(0, -1);
+  let best: { place: (typeof candidates)[number]; info: ReturnType<typeof legInfo>; score: number } | null = null;
+  for (const place of candidates) {
+    const offset = haversine(place, mid);
+    const toLast = haversine(place, last);
+    const toStart = haversine(place, start);
+    // Must lie beside the leg, not behind the stop or the start.
+    if (toLast > d * 0.95 || toStart > d * 0.95) continue;
+    const side = offset / d;
+    if (side < 0.22 || side > 0.6) continue;
+    if (others.some((stop) => haversine(place, stop) < offset * 0.6)) continue;
+    const via = { lat: place.lat, lng: place.lng, elev: place.elev ?? ((last.elev || 0) + (start.elev || 0)) / 2, label: '', address: '' };
+    const a = legInfo(state, last, via, state.mode);
+    const b = legInfo(state, via, start, state.mode);
+    const extra = a.mins + b.mins - direct.mins;
+    if (extra > minutesLeft) continue;
+    // Prefer a clear bend (about a third of the leg) that costs little time.
+    const score = -Math.abs(side - 0.38) * 10 - extra * 0.15;
+    if (!best || score > best.score) {
+      best = {
+        place,
+        score,
+        info: {
+          ...a,
+          dist: a.dist + b.dist,
+          streetKm: a.streetKm + b.streetKm,
+          mins: a.mins + b.mins,
+          baseMins: a.baseMins + b.baseMins,
+          hillMins: a.hillMins + b.hillMins,
+          gain: a.gain + b.gain,
+          elevDiff: a.elevDiff + b.elevDiff,
+          absGrade: Math.max(a.absGrade, b.absGrade),
+          grade: Math.abs(a.grade) >= Math.abs(b.grade) ? a.grade : b.grade,
+          steepLabel: Math.abs(a.grade) >= Math.abs(b.grade) ? a.steepLabel : b.steepLabel,
+          blocked: direct.blocked,
+          detourMins: direct.detourMins,
+          detourKm: direct.detourKm,
+        },
+      };
+    }
+  }
+  if (!best) return null;
+  return { via: { lat: best.place.lat, lng: best.place.lng, name: best.place.name }, info: best.info };
+}

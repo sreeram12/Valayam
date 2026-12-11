@@ -156,10 +156,11 @@ export function gridPath(a: Coordinates, b: Coordinates, legIdx: number, blocked
 }
 
 export function detailedCoords(route: PlannedRoute): [number, number][] {
-  const pointsArr: (StartingPoint | CustomStart | Place)[] = [route.start, ...route.stops, route.start];
+  // The way home bends through returnVia (if any); both halves belong to the last leg.
+  const pointsArr: Coordinates[] = [route.start, ...route.stops, ...(route.returnVia ? [route.returnVia] : []), route.start];
   const output: [number, number][] = [];
   for (let i = 0; i < pointsArr.length - 1; i++) {
-    const leg = route.legs[i];
+    const leg = route.legs[Math.min(i, route.legs.length - 1)];
     const segment = gridPath(pointsArr[i]!, pointsArr[i + 1]!, i, !!(leg?.info.blocked));
     segment.forEach((coordinate, index) => {
       if (output.length && index === 0) return;

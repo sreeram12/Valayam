@@ -40,3 +40,8 @@ export function paceShortLabel(lang: LocaleCode, key: PaceId): string {
 }
 
 export { CAT_I18N, I18N, MODE_I18N, PACE_I18N };
+
+/** Fill `{name}` placeholders in a translated string. */
+export function fill(template: string, values: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+}

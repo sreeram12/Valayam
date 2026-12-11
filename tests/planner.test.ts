@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CITIES } from '../src/data/cities';
-import { generateRoute, scenicRideAlternate } from '../src/engine/planner';
+import { generateRoute, isAtStart, scenicRideAlternate, type GenerateOptions } from '../src/engine/planner';
 import { createDefaultPlanState } from '../src/state/defaultState';
 import type { CategoryId, ModeId, PaceId, PaidPreference, PlanState } from '../src/types';
 import { loadVanilla, runVanillaPlanner } from './vanillaHarness';
 
-function tsRoute(overrides: Partial<PlanState>) {
+function tsRoute(overrides: Partial<PlanState>, options: GenerateOptions = {}) {
   const state: PlanState = { ...createDefaultPlanState(), ...overrides };
-  state.route = generateRoute(state);
+  state.route = generateRoute(state, options);
   return state.route;
 }
 
@@ -196,8 +196,14 @@ describe('golden parity with the vanilla engine', () => {
   ];
   for (const testCase of cases) {
     it(`matches vanilla: ${testCase.name}`, () => {
-      const expected = runVanillaPlanner(vanilla, testCase.overrides as Record<string, unknown>);
-      const actual = tsRoute(testCase.overrides);
+      // The vanilla engine could "visit" the start point itself (0 km away).
+      // The TS planner skips those places, so hand vanilla the same rule by
+      // banning them; everything else must still match exactly.
+      const city = CITIES[testCase.overrides.city!];
+      const start = city.starts[testCase.overrides.startIdx ?? 0]!;
+      const banned = Object.fromEntries(city.pois.filter((place) => isAtStart(place, start)).map((place) => [place.name, true]));
+      const expected = runVanillaPlanner(vanilla, { ...testCase.overrides, banned } as Record<string, unknown>);
+      const actual = tsRoute(testCase.overrides, { widenReturn: false });
       expect(actual.stops.map((stop) => stop.name)).toEqual(expected.stops.map((stop) => stop.name));
       expect(actual.stops.map((stop) => stop.effMins)).toEqual(expected.stops.map((stop) => stop.effMins));
       expect(actual.stops.map((stop) => stop.stopMode)).toEqual(expected.stops.map((stop) => stop.stopMode));
@@ -207,4 +213,16 @@ describe('golden parity with the vanilla engine', () => {
       expect(actual.budget).toBe(expected.budget);
     });
   }
+});
+
+describe('never visits the start point', () => {
+  it('no stop is the start place itself, in any city or start', () => {
+    for (const cityId of Object.keys(CITIES) as (keyof typeof CITIES)[]) {
+      CITIES[cityId].starts.forEach((start, startIdx) => {
+        const route = tsRoute({ city: cityId, startIdx, minutes: 240, interests: ['nature', 'views', 'history', 'art'] });
+        const atStart = route.stops.filter((stop) => isAtStart(stop, start)).map((stop) => stop.name);
+        expect(atStart, `${cityId} start ${startIdx} (${start.label})`).toEqual([]);
+      });
+    }
+  });
 });

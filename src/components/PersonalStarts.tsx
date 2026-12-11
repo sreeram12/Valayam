@@ -3,6 +3,7 @@ import { CITIES } from '../data/cities';
 import { fmtDist } from '../engine/format';
 import { haversine, nearestCityTo } from '../engine/geo';
 import { webglSupported } from '../map/config';
+import { getCurrentLocation, locationErrorKey } from '../native/location';
 import { usePlan } from '../state/PlanContext';
 import type { PersonalStart } from '../types';
 import styles from './PersonalStarts.module.css';
@@ -67,19 +68,14 @@ export default function PersonalStarts() {
   };
 
   const useGps = () => {
-    if (!('geolocation' in navigator) || !navigator.geolocation?.getCurrentPosition) {
-      setMessage(t('locUnsupported'));
-      return;
-    }
     setMessage(t('locating'));
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        setPoint({ lat: position.coords.latitude, lng: position.coords.longitude });
+    getCurrentLocation().then(
+      (coords) => {
+        setPoint(coords);
         setSource('gps');
         setMessage('');
       },
-      (error) => setMessage(t(error && error.code === 1 ? 'locDenied' : 'locUnavailable')),
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
+      (error: unknown) => setMessage(t(locationErrorKey(error))),
     );
   };
 

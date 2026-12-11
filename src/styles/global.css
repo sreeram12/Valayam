@@ -1,26 +1,52 @@
+  /* ===== Colour tokens: "Lagoon" (leaf green to ocean teal) =====
+     Semantic tokens from the Lagoon gradient brand palette. Dark
+     mode follows the app's theme setting, which is the system one
+     (prefers-color-scheme). The older names below (--bg, --surface,
+     --accent…) are aliases so every component reads the same palette. */
   :root{
-    --bg:#f6f3ec; --surface:#fffefa; --surface-trans:rgba(255,254,250,.94); --ink:#1c2420; --muted:#68736c; --faint:#9aa39b;
-    --line:rgba(28,36,32,.10); --accent:#0b6b4f; --accent-ink:#ffffff; --accent-soft:rgba(11,107,79,.10);
-    --chip:#efe9db; --sun:#b97a1a; --shadow:0 12px 32px rgba(28,36,32,.14),0 2px 8px rgba(28,36,32,.06); --shadow-sm:0 4px 16px rgba(28,36,32,.10);
-    --radius:20px; color-scheme:light dark;
-    /* Spacing rhythm for the Plan sheet: one section gap, one
-       label-to-control gap, one card padding, used everywhere. */
+    --color-bg:#EFF8F6; --color-surface:#FCFFFE; --color-ink:#0D2624; --color-muted:#4C6461; --color-line:#D3E4E0;
+    --color-accent:#00766B; --color-on-accent:#FFFFFF; --color-soft:#D4EFEA; --color-soft-ink:#00655B; --color-route:#00766B;
+    --color-map-land:#E6ECE9; --color-map-road:#D1DDD9; --color-map-park:#CDE6C9; --color-map-water:#BFE0EA;
+    /* Supporting tones used by the v2 mockups. */
+    --color-seg:#E1EDEA; --color-seg-ink:#33504B; --color-chip-line:#C3D8D3; --color-btn-line:#BCD2CC;
+    --color-warn-bg:#FBEBD3; --color-warn-ink:#8A4B06; --color-skeleton:#E0ECE9; --color-pin-start:#0D2624; --color-start:#D9542F; --color-you:#2F6FDE;
+    --color-hero:#00766B; --color-hero-from:#007D64; --color-hero-to:#00738C; --color-hero-ink:#FFF6E3; --color-sun:#FF7A59; --color-scrim:rgba(13,38,36,.45);
+    --shadow-float:0 2px 8px rgba(13,38,36,.16); --shadow-card:0 4px 16px rgba(13,38,36,.16); --shadow-sheet:0 -6px 24px rgba(13,38,36,.14);
+
+    --bg:var(--color-bg); --surface:var(--color-surface); --surface-trans:var(--color-surface); --ink:var(--color-ink); --muted:var(--color-muted); --faint:#7F9592;
+    --line:var(--color-line); --accent:var(--color-accent); --accent-ink:var(--color-on-accent); --accent-soft:var(--color-soft);
+    --chip:var(--color-seg); --sun:var(--color-warn-ink); --shadow:0 12px 32px rgba(13,38,36,.14),0 2px 8px rgba(13,38,36,.06); --shadow-sm:var(--shadow-float);
+    --radius:20px; color-scheme:light;
+    /* Spacing rhythm: one section gap, one label-to-control gap, one card padding. */
     --space-section:20px; --space-label:8px; --space-card:14px;
+    --font:Archivo,system-ui,-apple-system,"Segoe UI",sans-serif;
   }
   @media (prefers-color-scheme: dark){
-    :root{ --bg:#0d100e; --surface:#161a17; --surface-trans:rgba(22,26,23,.94); --ink:#edf1ec; --muted:#9dab9f; --faint:#71806f;
-      --line:rgba(255,255,255,.10); --accent:#3cc79f; --accent-ink:#052419; --accent-soft:rgba(60,199,159,.14); --chip:#22281f; --sun:#e3a94e;
-      --shadow:0 12px 32px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.3); --shadow-sm:0 4px 16px rgba(0,0,0,.35); }
+    :root{
+      --color-bg:#0F1918; --color-surface:#162322; --color-ink:#EAF4F2; --color-muted:#9CB3AF; --color-line:#26393A;
+      /* The basemap stays light in dark mode, so the route keeps the deep light-mode teal. */
+      --color-accent:#3FD3BA; --color-on-accent:#04201C; --color-soft:#123A35; --color-soft-ink:#86E8D6; --color-route:#00766B;
+      --color-map-land:#1B2524; --color-map-road:#273331; --color-map-park:#1C3329; --color-map-water:#132C36;
+      --color-seg:#1F3230; --color-seg-ink:#C4D7D3; --color-chip-line:#33494A; --color-btn-line:#3B5250;
+      --color-warn-bg:#3A2A14; --color-warn-ink:#F2B66A; --color-skeleton:#233331; --color-pin-start:#EAF4F2; --color-start:#D9542F; --color-you:#6FA3FF;
+      --color-hero:#0E5550; --color-hero-from:#0D5A48; --color-hero-to:#0C4A5C; --color-hero-ink:#FFF6E3; --color-sun:#FF9475; --color-scrim:rgba(0,0,0,.6);
+      --shadow-float:0 2px 10px rgba(0,0,0,.45); --shadow-card:0 6px 20px rgba(0,0,0,.5); --shadow-sheet:0 -6px 24px rgba(0,0,0,.45);
+      --faint:#6F8783; --shadow:0 12px 32px rgba(0,0,0,.45),0 2px 8px rgba(0,0,0,.3);
+      color-scheme:dark;
+    }
   }
   *{box-sizing:border-box}
   html{scroll-behavior:smooth}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
-  button,select,input{font:inherit}
-  button{cursor:pointer;min-height:40px}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);-webkit-font-smoothing:antialiased;font-size:15px;line-height:1.45}
+  button,select,input,textarea{font:inherit}
+  button{cursor:pointer;min-height:40px;color:inherit}
+  a{color:var(--accent)}
   .visually-hidden{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
   .field{margin-bottom:var(--space-section)}
   .field>label,.field .flabel{display:block;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:0;text-transform:none;margin-bottom:var(--space-label)}
   .hint{font-size:12.5px;color:var(--muted);margin-top:var(--space-label);line-height:1.45}
   select,.time-input{font:inherit}
-  @media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}}
+  /* Visible keyboard focus everywhere (pointer taps don't show it). */
+  a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  @media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}

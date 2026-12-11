@@ -1,32 +1,24 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { CITIES, MODES } from '../data/cities';
 import { backByMins, fmtClock, fmtDur } from '../engine/format';
 import { DESKTOP_QUERY, isDesktopLayout } from '../layout';
-import { usePlan } from '../state/PlanContext';
+import { useBackButton } from '../native/useBackButton';
+import { usePlan, type Screen } from '../state/PlanContext';
 import { readStored, STORAGE_KEYS, writeStored } from '../state/storage';
-import { firstScreenMode, useLocationPermission } from '../state/useLocationPermission';
-import CityPicker from './CityPicker';
-import DescribeBox from './DescribeBox';
-import InterestsChecklist from './InterestsChecklist';
-import Itinerary from './Itinerary';
-import StartRouteBar from './itinerary/StartRouteBar';
-import { loopGeneratedText } from './itinerary/summaries';
-import ModeChips from './ModeChips';
-import OnRouteMode from './OnRouteMode';
-import PacePaidControls from './PacePaidControls';
-import PersonalStarts from './PersonalStarts';
-import PremiumScreen from './PremiumScreen';
-import QuickStart from './QuickStart';
-import RoutePill from './RoutePill';
-import SettingsModal from './SettingsModal';
-import SheetNav from './SheetNav';
-import StartBar from './StartBar';
-import TimeChips, { TimeSlider } from './TimeChips';
-import Toast from './Toast';
-import WeatherChip from './WeatherChip';
-import styles from './App.module.css';
+import { useLocationPermission } from '../state/useLocationPermission';
+import { BrandBadge } from './brand';
+import Details from './Details';
 import ErrorBoundary from './ErrorBoundary';
+import FiltersSheet from './FiltersSheet';
+import OnRouteMode from './OnRouteMode';
+import PersonalStarts from './PersonalStarts';
+import PlanScreen from './PlanScreen';
+import PremiumScreen from './PremiumScreen';
+import Results from './Results';
+import SettingsModal from './SettingsModal';
+import StartPicker from './StartPicker';
+import Toast from './Toast';
+import Welcome from './Welcome';
+import styles from './App.module.css';
 
 // MapLibre is most of the JavaScript: load it in parallel with first paint
 // instead of blocking the planner UI on it.
@@ -52,9 +44,7 @@ function saveSidebarWidth(width: number | null): void {
 }
 
 function useIsDesktop(): boolean {
-  const [isDesktop, setIsDesktop] = useState(
-    isDesktopLayout,
-  );
+  const [isDesktop, setIsDesktop] = useState(isDesktopLayout);
   useEffect(() => {
     if (!window.matchMedia) return;
     const query = window.matchMedia(DESKTOP_QUERY);
@@ -67,156 +57,65 @@ function useIsDesktop(): boolean {
 }
 
 function MapUnavailable() {
+  const { t } = usePlan();
   return (
     <div className="map-layer map-unavailable" role="note">
-      The map couldn't load. Your stops and times are still in the itinerary.
+      {t('v2MapUnavailable')}
     </div>
   );
 }
 
-function LocMessage() {
-  const plan = usePlan();
-  if (!plan.locMessage) return <div className="loc-msg" id="locMsg" role="status" aria-live="polite" />;
-  return (
-    <div className="loc-msg show" id="locMsg" role="status" aria-live="polite">
-      <span>{plan.locMessage.text}</span>
-      {plan.locMessage.fallbackCity ? (
-        <button
-          type="button"
-          className="loc-fallback"
-          onClick={() => {
-            const city = plan.locMessage!.fallbackCity!;
-            plan.setLocMessage(null);
-            plan.selectCity(city);
-          }}
-        >
-          Use {CITIES[plan.locMessage.fallbackCity].name}
-        </button>
-      ) : null}
-    </div>
-  );
+/** The screen in front: On the loop when a loop is running, else Plan / Results / Details. */
+function ScreenContent({ screen, onRoute }: { screen: Screen; onRoute: boolean }) {
+  if (onRoute) return <OnRouteMode />;
+  if (screen === 'results') return <Results />;
+  if (screen === 'details') return <Details />;
+  return <PlanScreen />;
 }
 
 export default function App() {
   const plan = usePlan();
-  const { state, route, t } = plan;
+  const { state, route, t, screen, onRoute, welcomeSeen } = plan;
+  useBackButton(plan);
   const isDesktop = useIsDesktop();
-  const [deskTarget, setDeskTarget] = useState<HTMLElement | null>(null);
-  const [phoneSheetTarget, setPhoneSheetTarget] = useState<HTMLElement | null>(null);
-  const [phoneBelowTarget, setPhoneBelowTarget] = useState<HTMLElement | null>(null);
   const [sideCollapsed, setSideCollapsed] = useState(false);
   // Desktop sidebar width: null = stylesheet default (400px, 440px on
   // very wide screens). Dragging the edge sets an explicit width that
   // persists on this device; double-clicking the edge resets it.
   const [sideWidth, setSideWidth] = useState<number | null>(loadSidebarWidth);
-  const [phoneBelow, setPhoneBelow] = useState<HTMLElement | null>(null);
-  const { panelView } = plan;
 
-  // Location-permission-aware first screen: when permission is already
-  // granted we silently run the normal 📍 locate flow once on load (no
-  // prompt appears — permission is already given), so the quick-start
-  // card opens on the GPS city/start. Without granted permission the
-  // card leads with the city picker instead; geolocation is never
-  // requested on load in that case.
+  // When location permission is already granted we silently run the normal
+  // locate flow once on load (no prompt appears), so Plan opens on the
+  // user's own city and start. Without it, geolocation is never requested
+  // on load: the user taps "Use my location" or picks a start.
   const permission = useLocationPermission();
-  const hasGpsFix = !!state.customStart && !state.customStartId;
-  const cityFirst = firstScreenMode(permission, hasGpsFix) === 'city-first';
   const interactedRef = useRef(false);
   const autoLocatedRef = useRef(false);
   const { requestMyLocation } = plan;
   useEffect(() => {
-    if (permission !== 'granted' || autoLocatedRef.current || interactedRef.current) return;
+    if (!welcomeSeen || permission !== 'granted' || autoLocatedRef.current || interactedRef.current) return;
     autoLocatedRef.current = true;
     requestMyLocation();
-  }, [permission, requestMyLocation]);
+  }, [permission, requestMyLocation, welcomeSeen]);
 
-  // One Surprise handler shared by the quick-start preset and the
-  // Stops-view shuffle button — same context action, same toast.
-  const surpriseMe = () => {
-    plan.applyPlanPatch({ shuffle: state.shuffle + 1, banned: {} });
-    plan.showToast('New variation generated');
-  };
-
-  // Switching panels starts the newly shown one at the top.
-  const sheetRef = useRef<HTMLElement | null>(null);
+  // Each screen starts at the top of the sidebar.
+  const deskScrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
-    const scroller = isDesktop ? deskTarget : panelView === 'stops' ? phoneBelow : sheetRef.current;
-    scroller?.scrollTo?.({ top: 0 });
-  }, [panelView, isDesktop, deskTarget, phoneBelow]);
+    deskScrollRef.current?.scrollTo?.({ top: 0 });
+  }, [screen, onRoute.active]);
 
-  const sheet = (
-    <section
-      className={`sheet-bottom controls ${plan.sheetState}${state.planned ? ' is-planned' : ''}`}
-      id="planSheet"
-      ref={sheetRef}
-      aria-label="Trip setup"
-    >
-      <SheetNav />
-      <QuickStart cityFirst={cityFirst} onSurprise={surpriseMe} />
-      <div className="sheet-controls" id="sheetMore">
-        {cityFirst ? null : <CityPicker />}
-        <ModeChips />
-        <TimeChips />
-        <TimeSlider />
-        <InterestsChecklist />
-        <PacePaidControls />
-        <DescribeBox />
-        <p className="hint" style={{ textAlign: 'center' }}>
-          <span>{t('settingsHint')}</span> →{' '}
-          <button
-            type="button"
-            id="openSettings2"
-            style={{ border: 'none', background: 'none', color: 'var(--accent)', fontWeight: 600, padding: 4, minHeight: 32 }}
-            onClick={() => plan.setSettingsOpen(true)}
-          >
-            {t('settings')}
-          </button>
-        </p>
-      </div>
-      <button
-        type="button"
-        className="gen-btn"
-        id="genBtn"
-        onClick={() => {
-          const generated = plan.applyPlanPatch({ banned: {}, planned: true, describeNote: '', pendingCapNote: '' });
-          plan.showToast(loopGeneratedText(state, generated));
-          if (plan.sheetState === 'expanded') plan.setSheetState('peek');
-          plan.goToStops();
-        }}
-      >
-        <span>{t('generate')}</span> →
-      </button>
-      <button
-        type="button"
-        className="see-stops-row"
-        id="seeStopsRow"
-        hidden={!route.stops.length}
-        onClick={plan.goToStops}
-      >
-        <span>
-          See the stops · <span id="seeStopsCount">{route.stops.length}</span>
-        </span>
-        <span aria-hidden="true">→</span>
-      </button>
-    </section>
-  );
-
-  const below = (
-    <main className="below" id="below" ref={setPhoneBelow}>
-      <StartRouteBar />
-      <button type="button" className="shuffle-btn" id="shuffleBtn" onClick={surpriseMe}>
-        ↻ <span>{t('shuffle')}</span>
-      </button>
-      {!isDesktop ? <OnRouteMode /> : null}
-      <Itinerary />
-    </main>
-  );
-
+  const content = <ScreenContent screen={screen} onRoute={onRoute.active} />;
   const backBy = fmtClock(backByMins(state, route));
+  const tabs: { key: Screen; label: string }[] = [
+    { key: 'plan', label: t('planTab') },
+    { key: 'results', label: t('v2TabLoops') },
+    { key: 'details', label: t('v2TabDetails') },
+  ];
 
   return (
     <div
-      className={`app${sideCollapsed ? ' side-collapsed' : ''}${!isDesktop && panelView === 'stops' ? ' phone-stops' : ''} ${styles.modRoot}`}
+      className={`app${sideCollapsed ? ' side-collapsed' : ''} ${styles.modRoot}`}
+      data-screen={onRoute.active ? 'onloop' : screen}
       onPointerDownCapture={() => {
         interactedRef.current = true;
       }}
@@ -226,9 +125,6 @@ export default function App() {
     >
       <header className="sr-only">
         <h1>Valayam</h1>
-        <a className="visually-hidden" href="#results">
-          Skip to your loop
-        </a>
       </header>
 
       <aside
@@ -238,24 +134,29 @@ export default function App() {
         style={sideWidth != null && !sideCollapsed ? { width: sideWidth } : undefined}
       >
         <div className="desk-chrome">
-          <button
-            type="button"
-            className="desk-tab"
-            data-desk-tab="plan"
-            aria-pressed={panelView === 'plan'}
-            onClick={() => plan.showPlanView()}
-          >
-            {t('planTab')}
-          </button>
-          <button
-            type="button"
-            className="desk-tab"
-            data-desk-tab="stops"
-            aria-pressed={panelView === 'stops'}
-            onClick={plan.goToStops}
-          >
-            {t('stops')} · {route.stops.length}
-          </button>
+          <span className="desk-brand" title="Valayam">
+            <BrandBadge size={30} />
+          </span>
+          {onRoute.active ? (
+            <span className="desk-onroute">{t('onRoute')}</span>
+          ) : (
+            <div className="desk-tabs" role="group" aria-label="Screens">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className="desk-tab"
+                  data-desk-tab={tab.key}
+                  aria-pressed={screen === tab.key}
+                  onClick={() =>
+                    tab.key === 'plan' ? plan.showPlanView() : tab.key === 'results' ? plan.showResults() : plan.showDetails()
+                  }
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
           <button
             type="button"
             className="desk-collapse"
@@ -267,10 +168,8 @@ export default function App() {
             ‹
           </button>
         </div>
-        <div className="desk-scroll" id="deskScroll" ref={setDeskTarget}>
-          {isDesktop ? <OnRouteMode /> : null}
-          {isDesktop ? <StartBar onOpenSettings={() => plan.setSettingsOpen(true)} /> : null}
-          {isDesktop ? <LocMessage /> : null}
+        <div className="desk-scroll" id="deskScroll" ref={deskScrollRef}>
+          {isDesktop ? content : null}
         </div>
         <button
           type="button"
@@ -282,10 +181,8 @@ export default function App() {
         >
           <span className="desk-rail-chev" aria-hidden="true">›</span>
           <span className="desk-rail-text" id="deskRailText">
-            {MODES[state.mode].label} · {fmtDur(state.minutes)} · {state.interests.length} interests
-          </span>
-          <span className="desk-rail-meta" id="deskRailMeta">
-            {route.stops.length ? `${plan.fmtDist(route.distKm)} · back ${backBy}` : ''}
+            {plan.modeLabel(state.mode)} · {fmtDur(state.minutes)}
+            {route.stops.length ? ` · ${plan.fmtDist(route.distKm)} · ${t('v2BackByLower')} ${backBy}` : ''}
           </span>
         </button>
         <div
@@ -336,32 +233,21 @@ export default function App() {
         />
       </aside>
 
-      <section className="stage" aria-label="Map and planner">
+      <section className="stage" aria-label="Map">
         <ErrorBoundary fallback={<MapUnavailable />}>
           <Suspense fallback={<div className="map-layer" aria-busy="true" />}>
             <MapView />
           </Suspense>
         </ErrorBoundary>
-        {!isDesktop ? <StartBar onOpenSettings={() => plan.setSettingsOpen(true)} /> : null}
-        {!isDesktop ? <LocMessage /> : null}
-        <RoutePill />
-        <WeatherChip />
-        <div ref={setPhoneSheetTarget} />
+        {!isDesktop ? content : null}
       </section>
-      <div ref={setPhoneBelowTarget} />
 
-      {isDesktop && deskTarget
-        ? panelView === 'plan'
-          ? createPortal(sheet, deskTarget)
-          : createPortal(below, deskTarget)
-        : phoneSheetTarget
-          ? createPortal(sheet, phoneSheetTarget)
-          : null}
-      {!isDesktop && phoneBelowTarget ? createPortal(below, phoneBelowTarget) : null}
-
+      {welcomeSeen ? null : <Welcome />}
       <SettingsModal />
       <PremiumScreen />
       <PersonalStarts />
+      <FiltersSheet />
+      <StartPicker />
       <Toast />
     </div>
   );

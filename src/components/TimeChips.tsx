@@ -1,15 +1,22 @@
-import { MODES } from '../data/cities';
-import { fmtDist, fmtDur } from '../engine/format';
+import { fmtDur } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
+import { LeaveControl } from './StartBar';
 import styles from './TimeChips.module.css';
 
-const TIMES = [45, 60, 90, 120, 180, 240, 300, 360];
+export const TIMES = [45, 60, 90, 120, 180, 240, 300, 360];
 
+/** "How long?" with the leave / back-by line and the time chips. */
 export default function TimeChips() {
-  const { state, applyPlanPatch } = usePlan();
+  const { state, t, applyPlanPatch } = usePlan();
   return (
-    <div className={`group ${styles.modRoot}`}>
-      <div className="time-chips scroll-row time-chips--wrap" id="timeChips" role="group" aria-label="Time you have">
+    <div className={`time-block ${styles.modRoot}`}>
+      <div className="time-head">
+        <span className="time-title" id="timeLabel">
+          {t('v2HowLong')}
+        </span>
+        <LeaveControl />
+      </div>
+      <div className="v2-row-scroll" id="timeChips" role="group" aria-labelledby="timeLabel">
         {TIMES.map((minutes) => (
           <button
             key={minutes}
@@ -23,36 +30,6 @@ export default function TimeChips() {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-export function TimeSlider() {
-  const { state, t, applyPlanPatch } = usePlan();
-  const rangeKm = MODES[state.mode].speed * (state.minutes / 60);
-  return (
-    <div className={`field ${styles.modRoot}`}>
-      <span className="flabel" id="timeLabel">
-        {t('time')}
-      </span>
-      <div className="time-big">
-        <span className="tv" id="timeVal">
-          {fmtDur(state.minutes)}
-        </span>
-        <span className="td" id="timeDist">
-          ≈ up to {fmtDist(state, rangeKm)} of range
-        </span>
-      </div>
-      <input
-        type="range"
-        id="timeRange"
-        min={30}
-        max={360}
-        step={15}
-        value={state.minutes}
-        aria-labelledby="timeLabel"
-        onChange={(event) => applyPlanPatch({ minutes: parseInt(event.target.value, 10) })}
-      />
     </div>
   );
 }

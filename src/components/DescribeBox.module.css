@@ -1,12 +1,10 @@
-  :global(.describe-row){display:flex;gap:8px}
-  :global(.describe-row) input{flex:1;min-width:0;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;padding:10px 12px;min-height:44px;font-weight:500;font-size:14px}
-  :global(.describe-row) button{border:none;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-weight:600;min-height:44px;flex:none;font-size:14px}
-  @media(prefers-color-scheme:dark){:global(.describe-row) button{background:#eef2ef;color:#131815}}
-  :global(.describe-note){font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.45}
-  :global(.parsed-chips){display:flex;gap:7px;flex-wrap:wrap;margin-top:9px;align-items:center}
-  :global(.parsed-chips):empty{margin-top:0}
-  :global(.parsed-heard){font-size:12px;color:var(--muted);font-weight:500}
-  :global(.pchip){display:inline-flex;gap:4px;align-items:center;background:var(--accent-soft);border:1px solid var(--line);border-radius:999px;padding:5px 6px 5px 12px;font-weight:500;font-size:13px}
-  :global(.pchip) button{border:none;background:transparent;color:inherit;min-height:28px;padding:2px 6px;font-weight:700}
+  :global(.describe-input){width:100%;padding:12px 14px;border-radius:14px;border:1px solid var(--color-line);background:var(--color-surface);color:var(--color-ink);font-size:16px;resize:none}
+  :global(.describe-btn){align-self:flex-start;min-height:44px;font-size:15px}
+  :global(.describe-btn):disabled{opacity:.5}
+  :global(.parsed-chips){display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  :global(.parsed-chips):empty{display:none}
+  :global(.parsed-heard){font-size:13px;color:var(--color-muted)}
+  :global(.pchip){display:inline-flex;align-items:center;gap:2px;padding:0 4px 0 12px;border-radius:999px;background:var(--color-soft);color:var(--color-soft-ink);font-size:13px;font-weight:600}
+  :global(.pchip) button{border:0;background:transparent;color:inherit;min-width:44px;min-height:44px;font-size:16px}
 
 .modRoot{--mod-root:1}

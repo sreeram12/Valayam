@@ -1,16 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Feature, LineString, Point } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point, Polygon } from 'geojson';
 import { detailedCoords } from '../engine/geo';
 import { webglSupported } from '../map/config';
 import { createMap, maplibregl } from '../map/createMap';
 import { usePlan } from '../state/PlanContext';
+import { useAltRouteGeometry } from '../state/useLiveData';
 import type { PlannedRoute } from '../types';
+import { MAP_COVER_EVENT, reachKm } from './mapShared';
 import styles from './MapView.module.css';
 import { isDesktopLayout } from '../layout';
 
 
 const FOCUS_ZOOM = 15;
-const ACCENT = '#0e7c66';
+/** Route colours come from the theme tokens (they change with dark mode). */
+function token(name: string, fallback: string): string {
+  if (typeof window === 'undefined' || !window.getComputedStyle) return fallback;
+  return getComputedStyle(document.documentElement).getPropertyValue(name).trim() || fallback;
+}
+const routeColour = () => token('--color-route', '#00766B');
+const ALT_COLOUR = '#9AA59E';
+
+/** Straight lines start → stops (→ bend home) → start: an honest sketch of a loop not yet routed. */
+function sketchCoords(route: PlannedRoute): [number, number][] {
+  const points = [route.start, ...route.stops, ...(route.returnVia ? [route.returnVia] : []), route.start];
+  return points.map((point) => [point.lng, point.lat]);
+}
+
+/** A circle polygon (64 points) of `radiusKm` around a point: the area the Plan map frames. */
+function circlePolygon(lng: number, lat: number, radiusKm: number): Feature<Polygon> {
+  const ring: [number, number][] = [];
+  const latR = radiusKm / 110.574;
+  const lngR = radiusKm / (111.32 * Math.cos((lat * Math.PI) / 180));
+  for (let i = 0; i <= 64; i++) {
+    const angle = (i / 64) * Math.PI * 2;
+    ring.push([lng + lngR * Math.cos(angle), lat + latR * Math.sin(angle)]);
+  }
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [ring] }, properties: {} };
+}
+
+const EMPTY: FeatureCollection = { type: 'FeatureCollection', features: [] };
 /** Show the schematic diagram if the basemap style hasn't loaded by then. */
 const LOAD_TIMEOUT_MS = 12000;
 
@@ -23,22 +51,30 @@ const LOAD_TIMEOUT_MS = 12000;
 function visiblePadding(): maplibregl.PaddingOptions {
   if (isDesktopLayout()) return { top: 48, bottom: 48, left: 48, right: 48 };
   const h = window.innerHeight;
-  const cover = (selector: string) => {
-    const el = document.querySelector(selector) as HTMLElement | null;
-    // offsetTop is the resting layout position, unaffected by the slide-in
-    // transform, so the fit is right even while the panel is animating.
-    if (!el || el.offsetHeight === 0 || getComputedStyle(el).display === 'none') return h;
-    return el.offsetTop;
-  };
-  const coveredFrom = Math.min(cover('.app.phone-stops .below'), cover('#planSheet'));
-  const top = 120;
+  // Each screen marks what lies over the map: sheets and cards at the bottom
+  // (data-map-cover), the top bar or banner at the top.
+  let coveredFrom = h;
+  document.querySelectorAll<HTMLElement>('.stage [data-map-cover]').forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0) coveredFrom = Math.min(coveredFrom, rect.top);
+  });
+  let topCover = 0;
+  document.querySelectorAll<HTMLElement>('.stage .v2-topbar, .stage .onloop-banner').forEach((el) => {
+    const rect = el.getBoundingClientRect();
+    if (rect.height > 0) topCover = Math.max(topCover, rect.bottom);
+  });
+  const top = Math.max(48, topCover + 24);
   const bottom = Math.max(24, h - coveredFrom + 24);
-  // Never squeeze the visible strip below ~120px; MapLibre rejects padding larger than the map.
-  return { top, bottom: Math.min(bottom, h - top - 120), left: 32, right: 32 };
+  // Never squeeze the visible strip below ~100px; MapLibre rejects padding larger than the map.
+  return { top: Math.min(top, h - 140), bottom: Math.max(16, Math.min(bottom, h - top - 100)), left: 32, right: 32 };
 }
 
 export default function MapView() {
-  const { state, route, focus, panelView, sheetState, selectedStop, selectStop } = usePlan();
+  const { state, route, focus, screen, onRoute, altRoutes, selectedStop, selectStop } = usePlan();
+  const altGeometry = useAltRouteGeometry(altRoutes, state.mode, !!state.realRouteCoords);
+  // Plan shows only the start and how far you can reach; the loop appears from Results on.
+  const showLoop = onRoute.active || screen !== 'plan';
+  const reach = reachKm(state);
   const lastCoordsRef = useRef<number[][] | null>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -120,8 +156,8 @@ export default function MapView() {
     };
   }, []);
 
-  // Sync route geometry, the "you" overlay and markers whenever the plan
-  // (or the fetched real-route geometry) changes.
+  // Sync route geometry, the "you" overlay, the other loop
+  // options and the markers whenever the plan (or fetched geometry) changes.
   useEffect(() => {
     if (fallback) {
       // Keep the fallback diagram showing the current route.
@@ -134,22 +170,65 @@ export default function MapView() {
     const applyData = () => {
       if (!mapInstanceRef.current) return;
       const coords = state.realRouteCoords ?? detailedCoords(route);
-      const routeGeoJson: Feature<LineString> = {
+      const line = (points: [number, number][]): Feature<LineString> => ({
         type: 'Feature',
-        geometry: { type: 'LineString', coordinates: coords },
+        geometry: { type: 'LineString', coordinates: points },
         properties: {},
+      });
+      const setSource = (id: string, data: Feature | FeatureCollection) => {
+        const source = map.getSource(id) as maplibregl.GeoJSONSource | undefined;
+        if (source) {
+          source.setData(data);
+          return false;
+        }
+        map.addSource(id, { type: 'geojson', data });
+        return true;
       };
-      const routeSource = map.getSource('route') as maplibregl.GeoJSONSource | undefined;
-      if (routeSource) {
-        routeSource.setData(routeGeoJson);
-      } else {
-        map.addSource('route', { type: 'geojson', data: routeGeoJson });
+
+      // Plan frames the map on the area a loop could reach (not drawn); it
+      // also frames the map when no loop fits.
+      const ring = circlePolygon(route.start.lng, route.start.lat, reach);
+
+      // The other loop options, faint grey under the selected one: on real
+      // streets once routed, until then a dashed sketch straight between
+      // their stops (never a made-up street path).
+      const altData: FeatureCollection = {
+        type: 'FeatureCollection',
+        features: showLoop
+          ? altRoutes.map((alt) => {
+              const streets = altGeometry(alt);
+              const feature = line(streets ?? sketchCoords(alt));
+              feature.properties = { routed: !!streets };
+              return feature;
+            })
+          : [],
+      };
+      if (setSource('alts', altData)) {
+        map.addLayer({
+          id: 'alt-lines',
+          type: 'line',
+          source: 'alts',
+          filter: ['==', ['get', 'routed'], true],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ALT_COLOUR, 'line-width': 4, 'line-opacity': 0.6 },
+        });
+        map.addLayer({
+          id: 'alt-sketch',
+          type: 'line',
+          source: 'alts',
+          filter: ['==', ['get', 'routed'], false],
+          layout: { 'line-cap': 'round', 'line-join': 'round' },
+          paint: { 'line-color': ALT_COLOUR, 'line-width': 3, 'line-opacity': 0.55, 'line-dasharray': [1.5, 2] },
+        });
+      }
+
+      if (setSource('route', showLoop ? line(coords) : EMPTY)) {
         map.addLayer({
           id: 'route-line',
           type: 'line',
           source: 'route',
           layout: { 'line-cap': 'round', 'line-join': 'round' },
-          paint: { 'line-color': ACCENT, 'line-width': 4, 'line-opacity': 0.9 },
+          paint: { 'line-color': routeColour(), 'line-width': 5, 'line-opacity': 0.95 },
         });
       }
 
@@ -159,68 +238,53 @@ export default function MapView() {
         geometry: { type: 'Point', coordinates: [route.start.lng, route.start.lat] },
         properties: {},
       };
-      const youSource = map.getSource('you') as maplibregl.GeoJSONSource | undefined;
-      if (isCustomStart) {
-        if (youSource) {
-          youSource.setData(youGeoJson);
-        } else {
-          map.addSource('you', { type: 'geojson', data: youGeoJson });
-          map.addLayer({
-            id: 'you-halo',
-            type: 'circle',
-            source: 'you',
-            paint: { 'circle-radius': 12, 'circle-color': ACCENT, 'circle-opacity': 0.3 },
-          });
-          map.addLayer({
-            id: 'you-dot',
-            type: 'circle',
-            source: 'you',
-            paint: {
-              'circle-radius': 6.5,
-              'circle-color': ACCENT,
-              'circle-stroke-color': '#ffffff',
-              'circle-stroke-width': 2.5,
-            },
-          });
-        }
-      } else if (youSource) {
-        youSource.setData({ type: 'FeatureCollection', features: [] });
+      if (setSource('you', isCustomStart ? youGeoJson : EMPTY)) {
+        map.addLayer({
+          id: 'you-halo',
+          type: 'circle',
+          source: 'you',
+          paint: { 'circle-radius': 12, 'circle-color': token('--color-you', '#2F6FDE'), 'circle-opacity': 0.25 },
+        });
       }
 
-      // Rebuild markers: start/finish pin, then one numbered pin per stop.
+      // Rebuild markers: the start/finish dot, then one numbered pin per stop.
       markersRef.current.forEach((marker) => marker.remove());
       markersRef.current = [];
       const startElement = document.createElement('div');
       startElement.className = 'pin pin--start';
-      startElement.textContent = 'S';
+      startElement.setAttribute('role', 'img');
+      startElement.setAttribute('aria-label', route.start.label || 'Start');
       markersRef.current.push(
         new maplibregl.Marker({ element: startElement })
           .setLngLat([route.start.lng, route.start.lat])
           .addTo(map),
       );
-      route.stops.forEach((stop, index) => {
-        const element = document.createElement('div');
-        element.className = 'pin';
-        element.textContent = String(index + 1);
-        element.setAttribute('role', 'button');
-        element.setAttribute('aria-label', `Stop ${index + 1}: ${stop.name}`);
-        element.tabIndex = 0;
-        element.addEventListener('click', () => selectStopRef.current(index));
-        element.addEventListener('keydown', (event) => {
-          if (event.key !== 'Enter' && event.key !== ' ') return;
-          event.preventDefault();
-          selectStopRef.current(index);
+      if (showLoop) {
+        route.stops.forEach((stop, index) => {
+          const element = document.createElement('div');
+          element.className = 'pin';
+          element.textContent = String(index + 1);
+          element.setAttribute('role', 'button');
+          element.setAttribute('aria-label', `Stop ${index + 1}: ${stop.name}`);
+          element.tabIndex = 0;
+          element.addEventListener('click', () => selectStopRef.current(index));
+          element.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            selectStopRef.current(index);
+          });
+          markersRef.current.push(
+            new maplibregl.Marker({ element }).setLngLat([stop.lng, stop.lat]).addTo(map),
+          );
         });
-        markersRef.current.push(
-          new maplibregl.Marker({ element }).setLngLat([stop.lng, stop.lat]).addTo(map),
-        );
-      });
+      }
 
-      lastCoordsRef.current = coords as number[][];
+      const fitCoords = (showLoop && route.stops.length ? coords : ring.geometry.coordinates[0]!) as number[][];
+      lastCoordsRef.current = fitCoords;
       if (!focusRef.current) {
-        const bounds = coords.reduce(
+        const bounds = fitCoords.reduce(
           (acc, coord) => acc.extend(coord as [number, number]),
-          new maplibregl.LngLatBounds(coords[0], coords[0]),
+          new maplibregl.LngLatBounds(fitCoords[0] as [number, number], fitCoords[0] as [number, number]),
         );
         map.fitBounds(bounds, { padding: visiblePadding(), animate: false });
       }
@@ -231,25 +295,46 @@ export default function MapView() {
     } else {
       map.once('load', applyData);
     }
-  }, [route, state.realRouteCoords, fallback]);
+  }, [route, state.realRouteCoords, fallback, showLoop, reach, altRoutes, altGeometry]);
 
-  // Phone: when the Stops panel or the Plan sheet changes size, refit the
-  // loop into the map strip that is still visible (after the slide-in).
+  // Dark mode changes the route colour token: repaint the line layers.
   useEffect(() => {
-    if (fallback || focus) return;
-    const map = mapInstanceRef.current;
-    const coords = lastCoordsRef.current;
-    if (!map || !coords?.length || isDesktopLayout()) return;
-    const timer = window.setTimeout(() => {
-      const bounds = coords.reduce(
-        (acc, coord) => acc.extend(coord as [number, number]),
-        new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
-      );
-      map.fitBounds(bounds, { padding: visiblePadding(), duration: 300 });
-    }, 60);
-    return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [panelView, sheetState, fallback]);
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!query) return;
+    const repaint = () => {
+      const map = mapInstanceRef.current;
+      if (!map || !mapLoadedRef.current) return;
+      if (map.getLayer('route-line')) map.setPaintProperty('route-line', 'line-color', routeColour());
+    };
+    query.addEventListener?.('change', repaint);
+    return () => query.removeEventListener?.('change', repaint);
+  }, []);
+
+  // Phone: when a different screen (or a resized sheet) covers the map,
+  // refit the loop into the strip that is still visible.
+  useEffect(() => {
+    if (fallback) return;
+    let timer = 0;
+    const refit = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const map = mapInstanceRef.current;
+        const coords = lastCoordsRef.current;
+        if (!map || !coords?.length || isDesktopLayout() || focusRef.current) return;
+        const bounds = coords.reduce(
+          (acc, coord) => acc.extend(coord as [number, number]),
+          new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
+        );
+        map.fitBounds(bounds, { padding: visiblePadding(), duration: 300 });
+      }, 300);
+    };
+    refit();
+    window.addEventListener(MAP_COVER_EVENT, refit);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener(MAP_COVER_EVENT, refit);
+    };
+  }, [screen, onRoute.active, fallback]);
 
   // Focus requests from itinerary-row taps: centre on the stop at zoom 15,
   // select its pin and highlight its row. The name pill is rendered below
@@ -321,18 +406,18 @@ function FallbackDiagram({ route }: { route: PlannedRoute }) {
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Route diagram for your loop">
-        <path d={path} fill="none" stroke="#e4572e" strokeWidth="3.5" strokeLinejoin="round" strokeDasharray="1 0" />
+        <path d={path} fill="none" stroke="var(--color-route)" strokeWidth="3.5" strokeLinejoin="round" strokeDasharray="1 0" />
         {projected.map((q) =>
           q.index === 0 ? (
             <g key={q.index}>
-              <circle cx={q.x} cy={q.y} r="13" fill="#0e7c66" />
+              <circle cx={q.x} cy={q.y} r="13" fill="var(--color-start)" />
               <text x={q.x} y={q.y + 5} textAnchor="middle" fill="#fff" fontSize="12" fontWeight="800" fontFamily="Archivo">
                 S
               </text>
             </g>
           ) : (
             <g key={q.index}>
-              <circle cx={q.x} cy={q.y} r="13" fill="#e4572e" />
+              <circle cx={q.x} cy={q.y} r="13" fill="var(--color-accent)" />
               <text x={q.x} y={q.y + 5} textAnchor="middle" fill="#fff" fontSize="12" fontWeight="800" fontFamily="Archivo">
                 {q.index}
               </text>

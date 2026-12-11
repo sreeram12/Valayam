@@ -1,24 +1,26 @@
-import { backByMins, fmtClock, fmtDist, fmtDur } from '../engine/format';
+import { CITIES } from '../data/cities';
+import { fmtDur } from '../engine/format';
+import { currentStart } from '../engine/geo';
 import { usePlan } from '../state/PlanContext';
-import { routeDisplayName } from './itinerary/summaries';
+import { ModeIcon } from './icons';
 import styles from './RoutePill.module.css';
 
+/** Results' summary of the plan ("🚲 1h 30m · Union Square"); tapping it goes back to change the plan. */
 export default function RoutePill() {
   const plan = usePlan();
-  const { state, route, t } = plan;
-  const backBy = fmtClock(backByMins(state, route));
+  const { state, t } = plan;
+  const start = currentStart(state, t('myLocation'));
+  const summary = `${fmtDur(state.minutes)} · ${start.label || CITIES[state.city].name}`;
   return (
-    <div className={`route-pill ${styles.modRoot}`} id="routePill" style={{ display: route.stops.length ? 'flex' : 'none' }}>
-      <span id="routeName">{routeDisplayName(plan)}</span>
-      <span className="pill-sep">·</span>
-      <span id="pillDuration">{fmtDur(state.minutes)}</span>
-      <span className="pill-sep">·</span>
-      <span>
-        <span id="pillBackLabel">{t('backBy').toLowerCase()}</span> <b id="pillBackBy">{backBy}</b>
-      </span>
-      <span className="pill-dist" id="pillDist">
-        · {fmtDist(state, route.distKm)}
-      </span>
-    </div>
+    <button
+      type="button"
+      className={`route-pill ${styles.modRoot}`}
+      id="routePill"
+      aria-label={`${t('v2ChangePlan')}: ${plan.modeLabel(state.mode)}, ${summary}`}
+      onClick={() => plan.showPlanView()}
+    >
+      <ModeIcon mode={state.mode} size={18} />
+      <span className="route-pill-text">{summary}</span>
+    </button>
   );
 }

@@ -1,0 +1,15 @@
+  :global(.state-icon){display:flex;justify-content:center;color:var(--color-accent);margin:-4px 0 2px}
+  :global(.state-card),:global(.loading-card){text-align:center}
+  :global(.loading-card) :global(.skel){margin:0 auto}
+  /* The finding spot: the loop draws itself around the block. */
+  :global(.spot-loop){stroke-dasharray:72 28;animation:spotdraw 1.6s linear infinite}
+  @keyframes spotdraw{to{stroke-dashoffset:-100}}
+  @media(prefers-reduced-motion:reduce){:global(.spot-loop){animation:none;stroke-dasharray:none}}
+  :global(.state-card):global(.warn) :global(.state-icon){color:var(--color-warn-ink)}
+  :global(.state-actions){display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  :global(.state-btn){min-height:48px}
+  :global(.loading-card) :global(.skel){display:block;height:14px;border-radius:6px;background:var(--color-skeleton);animation:v2pulse 1.2s ease-in-out infinite alternate}
+  :global(.loading-text){font-size:14px;color:var(--color-muted)}
+  @keyframes v2pulse{from{opacity:1}to{opacity:.45}}
+
+.modRoot{--mod-root:1}

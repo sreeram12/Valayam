@@ -6,7 +6,7 @@ import { nearestCityTo, nearestKnownElev } from '../engine/geo';
 import type { GenerateOptions } from '../engine/planner';
 import { coarseCountryFromCoords, tempUnitForCountry, unitForCountry } from '../engine/units';
 import { categoryLabel, modeLabel, paceLabel, translate } from '../i18n';
-import { isDesktopLayout } from '../layout';
+import { getCurrentLocation, locationErrorKey } from '../native/location';
 import type {
   CityId,
   FocusRequest,
@@ -16,16 +16,24 @@ import type {
   PlannedRoute,
   PlannedStop,
   PlanState,
-  SheetState,
 } from '../types';
 import { loadPersonalStarts, storePersonalStarts } from './personalStarts';
 import { routeOf, usePlanStore, withNewRoute } from './planStore';
+import { readStored, STORAGE_KEYS, writeStored } from './storage';
 import { useLiveRouteData, useLiveWeather } from './useLiveData';
 import { useToast } from './useToast';
 
 export interface LocMessage {
   text: string;
+  /**
+   * What the message is about, so the UI can pick the right card:
+   * progress or success ('status'), a failed location request ('error'),
+   * or a position outside every city we cover ('outside').
+   */
+  kind: 'status' | 'error' | 'outside';
   fallbackCity?: CityId;
+  /** 'outside' only: how far away the nearest covered city is. */
+  distKm?: number;
 }
 
 export interface ReplanNotice {
@@ -44,11 +52,17 @@ export interface OnRouteState {
 }
 
 /**
- * Which panel is in front: the trip setup ("plan") or the itinerary
- * ("stops"). Desktop shows it as sidebar tabs; phone as the Plan sheet or
- * the Stops panel over the map.
+ * Which screen is in front: the trip setup ("plan"), the loop suggestions
+ * ("results") or one loop's stop-by-stop timeline ("details"). Phone shows
+ * them as full screens over the map; desktop as sidebar tabs. On the loop
+ * (onRoute.active) and the first-launch Welcome sit above all three.
  */
-export type PanelView = 'plan' | 'stops';
+export type Screen = 'plan' | 'results' | 'details';
+
+/** Has this device seen the first-launch Welcome screen? */
+export function loadWelcomeSeen(): boolean {
+  return readStored(STORAGE_KEYS.welcomeSeen) === '1';
+}
 
 /** Fields every "start a fresh loop from here" action resets. */
 const FRESH_LOOP: Partial<PlanState> = {
@@ -61,9 +75,6 @@ const FRESH_LOOP: Partial<PlanState> = {
 
 /** Farther than this from every city's centre counts as "outside our cities". */
 const MAX_CITY_DISTANCE_KM = 40;
-
-/** GeolocationPositionError.PERMISSION_DENIED (a literal, so plain error objects work too). */
-const GEO_PERMISSION_DENIED = 1;
 
 const DEFAULT_ON_ROUTE: OnRouteState = { active: false, idx: 0, undo: null, reason: null };
 
@@ -95,12 +106,20 @@ interface PlanContextValue {
   deletePersonalStart: (id: string) => void;
   selectCity: (city: CityId) => void;
   setLanguage: (lang: LocaleCode) => void;
-  sheetState: SheetState;
-  setSheetState: (state: SheetState) => void;
-  panelView: PanelView;
-  /** Show the trip setup; on phone optionally also set the sheet height. */
-  showPlanView: (sheet?: SheetState) => void;
-  goToStops: () => void;
+  screen: Screen;
+  showPlanView: () => void;
+  showResults: () => void;
+  showDetails: () => void;
+  /** False until the first-launch Welcome has been dismissed on this device. */
+  welcomeSeen: boolean;
+  finishWelcome: () => void;
+  filtersOpen: boolean;
+  setFiltersOpen: (open: boolean) => void;
+  startPickerOpen: boolean;
+  setStartPickerOpen: (open: boolean) => void;
+  /** The loop options Results offers besides the selected one (drawn faint on the map). */
+  altRoutes: PlannedRoute[];
+  setAltRoutes: (routes: PlannedRoute[]) => void;
   focus: FocusRequest | null;
   focusOnStop: (lat: number, lng: number, index: number, name?: string) => void;
   clearFocus: () => void;
@@ -169,7 +188,9 @@ function outsideMessage(state: PlanState, near: { key: CityId; distKm: number })
   const t = (key: string) => translate(state.lang, key);
   return {
     text: `${t('locOutside')} — ${t('nearestIs')} ${CITIES[near.key].name}, ~${fmtDist(state, near.distKm)} ${t('away')}.`,
+    kind: 'outside',
     fallbackCity: near.key,
+    distKm: near.distKm,
   };
 }
 
@@ -184,8 +205,11 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const [personalStarts, setPersonalStarts] = useState<PersonalStart[]>(loadPersonalStarts);
   const [locMessage, setLocMessage] = useState<LocMessage | null>(null);
   const [locating, setLocating] = useState(false);
-  const [sheetState, setSheetState] = useState<SheetState>('peek');
-  const [panelView, setPanelView] = useState<PanelView>('plan');
+  const [screen, setScreen] = useState<Screen>('plan');
+  const [welcomeSeen, setWelcomeSeen] = useState(loadWelcomeSeen);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [startPickerOpen, setStartPickerOpen] = useState(false);
+  const [altRoutes, setAltRoutes] = useState<PlannedRoute[]>([]);
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [selectedStop, setSelectedStop] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -242,11 +266,13 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   }, [onRoute.active, onRoute.idx, stateRef, commit]);
 
   // Scrolling the panels into place is the layout's job (App), not state's.
-  const goToStops = useCallback(() => setPanelView('stops'), []);
+  const showPlanView = useCallback(() => setScreen('plan'), []);
+  const showResults = useCallback(() => setScreen('results'), []);
+  const showDetails = useCallback(() => setScreen('details'), []);
 
-  const showPlanView = useCallback((sheet?: SheetState) => {
-    setPanelView('plan');
-    if (sheet) setSheetState(sheet);
+  const finishWelcome = useCallback(() => {
+    writeStored(STORAGE_KEYS.welcomeSeen, '1');
+    setWelcomeSeen(true);
   }, []);
 
   const focusOnStop = useCallback(
@@ -254,11 +280,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       if (onRoute.active || !stateRef.current.route) return;
       setFocus({ lat, lng, index, name });
       setSelectedStop(index);
-      if (!isDesktopLayout()) {
-        // Phone: get the panels out of the way so the focused stop is visible.
-        setPanelView('plan');
-        setSheetState('minimized');
-      }
     },
     [onRoute.active, stateRef],
   );
@@ -340,17 +361,12 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const requestMyLocation = useCallback(() => {
     const current = stateRef.current;
     const t = (key: string) => translate(stateRef.current.lang, key);
-    if (!navigator.geolocation?.getCurrentPosition) {
-      setLocMessage({ text: t('locUnsupported') });
-      return;
-    }
     setPlanFields({ prevStartIdx: current.startIdx });
     setLocating(true);
-    setLocMessage({ text: t('locating') });
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
+    setLocMessage({ text: t('locating'), kind: 'status' });
+    getCurrentLocation().then(
+      ({ lat, lng }) => {
         setLocating(false);
-        const { latitude: lat, longitude: lng } = position.coords;
         applyAutoUnit(lat, lng);
         const near = nearestCityTo(lat, lng);
         if (near.distKm > MAX_CITY_DISTANCE_KM) {
@@ -363,14 +379,13 @@ export function PlanProvider({ children }: { children: ReactNode }) {
           customStart: { lat, lng, elev: nearestKnownElev(near.key, lat, lng) },
           customStartId: null,
         });
-        setLocMessage({ text: `📍 ${t('usingLoc')} — ${CITIES[near.key].name}` });
+        setLocMessage({ text: `📍 ${t('usingLoc')} — ${CITIES[near.key].name}`, kind: 'status' });
         showToast(`📍 ${t('myLocation')} — ${CITIES[near.key].name}`);
       },
-      (error) => {
+      (error: unknown) => {
         setLocating(false);
-        setLocMessage({ text: t(error?.code === GEO_PERMISSION_DENIED ? 'locDenied' : 'locUnavailable') });
+        setLocMessage({ text: t(locationErrorKey(error)), kind: 'error' });
       },
-      { enableHighAccuracy: false, timeout: 12000, maximumAge: 300000 },
     );
   }, [applyAutoUnit, applyPlanPatch, setPlanFields, showToast, stateRef]);
 
@@ -445,11 +460,18 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       deletePersonalStart,
       selectCity,
       setLanguage,
-      sheetState,
-      setSheetState,
-      panelView,
+      screen,
       showPlanView,
-      goToStops,
+      showResults,
+      showDetails,
+      welcomeSeen,
+      finishWelcome,
+      filtersOpen,
+      setFiltersOpen,
+      startPickerOpen,
+      setStartPickerOpen,
+      altRoutes,
+      setAltRoutes,
       focus,
       focusOnStop,
       clearFocus,
@@ -489,10 +511,15 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       deletePersonalStart,
       selectCity,
       setLanguage,
-      sheetState,
-      panelView,
+      screen,
       showPlanView,
-      goToStops,
+      showResults,
+      showDetails,
+      welcomeSeen,
+      finishWelcome,
+      filtersOpen,
+      startPickerOpen,
+      altRoutes,
       focus,
       focusOnStop,
       clearFocus,

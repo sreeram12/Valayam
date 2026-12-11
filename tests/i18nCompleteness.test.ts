@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 import { I18N } from '../src/i18n/dictionaries';
+import { V2_I18N } from '../src/i18n/v2strings';
 
 // Guards the raw-key leak: translate() falls back to returning the key
 // itself when a string is missing, so any key used in a component but
@@ -60,5 +61,14 @@ describe('i18n completeness', () => {
       }
     }
     expect([...missing].sort()).toEqual([]);
+  });
+
+  it('every v2 screen string is translated in every language, with the same placeholders', () => {
+    const en = V2_I18N.en;
+    const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+    for (const [lang, dict] of Object.entries(V2_I18N)) {
+      expect(Object.keys(dict).sort(), lang).toEqual(Object.keys(en).sort());
+      for (const key of Object.keys(en)) expect(placeholders(dict[key]!), `${lang}.${key}`).toEqual(placeholders(en[key]!));
+    }
   });
 });
