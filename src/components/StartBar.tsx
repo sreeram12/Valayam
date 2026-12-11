@@ -5,7 +5,6 @@ import { usePlan } from '../state/PlanContext';
 import LanguageMenu from './LanguageMenu';
 import styles from './StartBar.module.css';
 
-
 export default function StartBar({ onOpenSettings }: { onOpenSettings: () => void }) {
   const plan = usePlan();
   const { state, t } = plan;

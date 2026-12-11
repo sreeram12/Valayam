@@ -4,7 +4,6 @@ import { usePlan } from '../state/PlanContext';
 import type { LocaleCode } from '../types';
 import styles from './LanguageMenu.module.css';
 
-
 export default function LanguageMenu({
   open,
   anchor,

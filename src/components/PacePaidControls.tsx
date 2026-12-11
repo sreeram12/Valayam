@@ -3,7 +3,6 @@ import { usePlan } from '../state/PlanContext';
 import type { PaceId, PaidPreference } from '../types';
 import styles from './PacePaidControls.module.css';
 
-
 const PACE_ORDER: PaceId[] = ['stops', 'balanced', 'moving'];
 
 export default function PacePaidControls() {
