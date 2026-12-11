@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react';
 import { LOCALES, LANG_NATIVE } from '../i18n';
 import { usePlan } from '../state/PlanContext';
 import type { LocaleCode, TopoPreference, UnitSystem, WeatherMode } from '../types';
 import styles from './SettingsModal.module.css';
+import Dialog from './Dialog';
 
 void styles;
 
@@ -19,129 +21,127 @@ export default function SettingsModal() {
   };
 
   return (
-    <div className={`sheet-overlay open ${styles.modRoot}`} id="settingsSheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
-      <div className="sheet">
-        <h2 id="settingsTitle">{t('settings')}</h2>
+    <Dialog id="settingsSheet" labelledBy="settingsTitle" onClose={() => plan.setSettingsOpen(false)}>
+      <h2 id="settingsTitle">{t('settings')}</h2>
+      <button
+        type="button"
+        className="prem-row"
+        id="premiumRow"
+        aria-haspopup="dialog"
+        onClick={() => {
+          plan.setSettingsOpen(false);
+          plan.setUpgradeOpen(true);
+        }}
+      >
+        <span>{t('premiumRow')}</span>
+        <span className="prem-state">
+          {t('planFree')} <span className="prem-chev" aria-hidden="true">›</span>
+        </span>
+      </button>
+      <div className="field">
+        <label htmlFor="langSel">{t('language')}</label>
+        <select
+          id="langSel"
+          value={state.lang}
+          onChange={(event) => plan.setLanguage(event.target.value as LocaleCode)}
+        >
+          {LOCALES.map((code) => (
+            <option key={code} value={code}>
+              {LANG_NATIVE[code]}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="field">
+        <span className="flabel" id="unitLabel">
+          {t('units')}
+        </span>
+        <div className="unit-row" role="group" aria-labelledby="unitLabel">
+          <button type="button" className="unit-btn" aria-pressed={state.unit === 'km'} onClick={() => setUnit('km')}>
+            {t('unitKm')}
+            <small>km · km/h</small>
+          </button>
+          <button type="button" className="unit-btn" aria-pressed={state.unit === 'mi'} onClick={() => setUnit('mi')}>
+            {t('unitMi')}
+            <small>mi · mph</small>
+          </button>
+        </div>
+        <p className="unit-auto-hint" id="unitAutoHint">
+          {state.unitManual
+            ? t('unitManualNote')
+            : `${t('unitAutoNote')} ${t(state.unit === 'mi' ? 'unitMi' : 'unitKm')}${state.unitSource === 'location' ? ` · ${t('unitFromLoc')}` : ''}.`}
+        </p>
+      </div>
+      <div className="field">
+        <span className="flabel">{t('myStarts')}</span>
+        <div id="psSettingsList">
+          {plan.personalStarts.length ? (
+            plan.personalStarts.map((start) => (
+              <SavedStartRow key={start.id} id={start.id} name={start.name} />
+            ))
+          ) : (
+            <p className="ps-empty">{t('noSavedStarts')}</p>
+          )}
+        </div>
         <button
           type="button"
-          className="prem-row"
-          id="premiumRow"
-          aria-haspopup="dialog"
+          className="ps-mini"
+          style={{ marginTop: 8 }}
           onClick={() => {
             plan.setSettingsOpen(false);
-            plan.setUpgradeOpen(true);
+            plan.setAddStartOpen(true);
           }}
         >
-          <span>Premium — see plans</span>
-          <span className="prem-state">
-            Free <span className="prem-chev" aria-hidden="true">›</span>
-          </span>
+          {t('addMyStart')}
         </button>
-        <div className="field">
-          <label htmlFor="langSel">{t('language')}</label>
-          <select
-            id="langSel"
-            value={state.lang}
-            onChange={(event) => plan.setLanguage(event.target.value as LocaleCode)}
-          >
-            {LOCALES.map((code) => (
-              <option key={code} value={code}>
-                {LANG_NATIVE[code]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <span className="flabel" id="unitLabel">
-            {t('units')}
-          </span>
-          <div className="unit-row" role="group" aria-labelledby="unitLabel">
-            <button type="button" className="unit-btn" aria-pressed={state.unit === 'km'} onClick={() => setUnit('km')}>
-              {t('unitKm')}
-              <small>km · km/h</small>
+      </div>
+      <div className="field">
+        <span className="flabel" id="weatherLabel">
+          {t('weather')}
+        </span>
+        <div className="cond-grid" role="group" aria-labelledby="weatherLabel" id="weatherGrid">
+          {WEATHER_MODES.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className="cond-btn"
+              data-weather={key}
+              aria-pressed={state.weatherMode === key}
+              onClick={() => plan.applyPlanPatch({ weatherMode: key })}
+            >
+              {key === 'live' ? t('wLive') : key === 'clear' ? t('wClear') : key === 'rain' ? t('wRain') : t('wWind')}
             </button>
-            <button type="button" className="unit-btn" aria-pressed={state.unit === 'mi'} onClick={() => setUnit('mi')}>
-              {t('unitMi')}
-              <small>miles · mph</small>
+          ))}
+        </div>
+        <p className="hint" id="weatherStatus">
+          {state.weatherMode === 'live' ? `${t('liveWeather')}: ${state.liveWeatherStatus}` : t('simWeatherNote')}
+        </p>
+      </div>
+      <div className="field">
+        <span className="flabel" id="topoLabel2">
+          {t('hillsPref')}
+        </span>
+        <div className="topo-grid" role="group" aria-labelledby="topoLabel2" id="topoGrid2">
+          {TOPO_ORDER.map((key) => (
+            <button
+              key={key}
+              type="button"
+              className="cond-btn"
+              data-topo2={key}
+              aria-pressed={state.topo === key}
+              onClick={() => plan.applyPlanPatch({ topo: key })}
+            >
+              {t(key === 'flat' ? 'tFlat' : key === 'balanced' ? 'tBal' : 'tHills')}
             </button>
-          </div>
-          <p className="unit-auto-hint" id="unitAutoHint">
-            {state.unitManual
-              ? t('unitManualNote')
-              : `${t('unitAutoNote')} ${state.unit === 'mi' ? 'miles' : 'kilometres'}${state.unitSource === 'location' ? ` · ${t('unitFromLoc')}` : ''}.`}
-          </p>
-        </div>
-        <div className="field">
-          <span className="flabel">{t('myStarts')}</span>
-          <div id="psSettingsList">
-            {plan.personalStarts.length ? (
-              plan.personalStarts.map((start) => (
-                <SavedStartRow key={start.id} id={start.id} name={start.name} />
-              ))
-            ) : (
-              <p className="ps-empty">{t('noSavedStarts')}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            className="ps-mini"
-            style={{ marginTop: 8 }}
-            onClick={() => {
-              plan.setSettingsOpen(false);
-              plan.setAddStartOpen(true);
-            }}
-          >
-            {t('addMyStart')}
-          </button>
-        </div>
-        <div className="field">
-          <span className="flabel" id="weatherLabel">
-            {t('weather')}
-          </span>
-          <div className="cond-grid" role="group" aria-labelledby="weatherLabel" id="weatherGrid">
-            {WEATHER_MODES.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="cond-btn"
-                data-weather={key}
-                aria-pressed={state.weatherMode === key}
-                onClick={() => plan.applyPlanPatch({ weatherMode: key })}
-              >
-                {key === 'live' ? t('wLive') : key === 'clear' ? t('wClear') : key === 'rain' ? t('wRain') : t('wWind')}
-              </button>
-            ))}
-          </div>
-          <p className="hint" id="weatherStatus">
-            {state.weatherMode === 'live' ? `${t('liveWeather')}: ${state.liveWeatherStatus}` : t('simWeatherNote')}
-          </p>
-        </div>
-        <div className="field">
-          <span className="flabel" id="topoLabel2">
-            {t('hillsPref')}
-          </span>
-          <div className="topo-grid" role="group" aria-labelledby="topoLabel2" id="topoGrid2">
-            {TOPO_ORDER.map((key) => (
-              <button
-                key={key}
-                type="button"
-                className="cond-btn"
-                data-topo2={key}
-                aria-pressed={state.topo === key}
-                onClick={() => plan.applyPlanPatch({ topo: key })}
-              >
-                {t(key === 'flat' ? 'tFlat' : key === 'balanced' ? 'tBal' : 'tHills')}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="field">
-          <button type="button" className="icon-btn" onClick={() => plan.setSettingsOpen(false)}>
-            {t('done')}
-          </button>
+          ))}
         </div>
       </div>
-    </div>
+      <div className="field">
+        <button type="button" className="icon-btn" onClick={() => plan.setSettingsOpen(false)}>
+          {t('done')}
+        </button>
+      </div>
+    </Dialog>
   );
 }
 
@@ -173,31 +173,33 @@ function SavedStartRow({ id, name }: { id: string; name: string }) {
   );
 }
 
+/** How long "tap again to delete" stays armed. */
+const DELETE_CONFIRM_MS = 2600;
+
+/** Two-tap delete: the first tap arms it, a second tap within a few seconds deletes. */
 function DeleteButton({ id }: { id: string }) {
   const plan = usePlan();
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = window.setTimeout(() => setArmed(false), DELETE_CONFIRM_MS);
+    return () => window.clearTimeout(timer);
+  }, [armed]);
   return (
     <button
       type="button"
-      className="ps-mini"
+      className={`ps-mini${armed ? ' armed' : ''}`}
       data-delete={id}
-      onClick={(event) => {
-        const button = event.currentTarget;
-        if (button.dataset.armed === '1') {
-          plan.deletePersonalStart(id);
-          plan.showToast(plan.t('startDeleted'));
-        } else {
-          button.dataset.armed = '1';
-          button.classList.add('armed');
-          button.textContent = plan.t('tapAgainDelete');
-          window.setTimeout(() => {
-            button.dataset.armed = '';
-            button.classList.remove('armed');
-            button.textContent = plan.t('delete');
-          }, 2600);
+      onClick={() => {
+        if (!armed) {
+          setArmed(true);
+          return;
         }
+        plan.deletePersonalStart(id);
+        plan.showToast(plan.t('startDeleted'));
       }}
     >
-      {plan.t('delete')}
+      {plan.t(armed ? 'tapAgainDelete' : 'delete')}
     </button>
   );
 }

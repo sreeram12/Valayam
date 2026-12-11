@@ -4,6 +4,10 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   build: {
+    // Size budget (kB, minified). The largest chunk is MapLibre itself
+    // (~1.1 MB), loaded lazily beside the app; the app chunk is ~510 kB,
+    // mostly the curated city data. Raise this only deliberately.
+    chunkSizeWarningLimit: 1150,
     rollupOptions: {
       treeshake: {
         // The component CSS Modules intentionally use :global() selectors

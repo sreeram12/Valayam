@@ -7,6 +7,9 @@
   :global(.ps-coords){font-size:13px;color:var(--muted);margin-top:8px;line-height:1.45}
   :global(#pinPad){position:relative;height:190px;border-radius:14px;background:var(--chip);border:1px solid var(--line);overflow:hidden;margin-top:10px;touch-action:none}
   :global(#pinPad)[hidden]{display:none}
+  :global(.pin-map-wrap){position:relative;height:240px;border-radius:14px;overflow:hidden;border:1px solid var(--line);margin-top:10px;background:#dde5df}
+  :global(.pin-map){position:absolute;inset:0}
+  :global(.pin-map-pin){position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);font-size:30px;line-height:1;pointer-events:none;z-index:2;filter:drop-shadow(0 2px 2px rgba(0,0,0,.35))}
   :global(.pin-dot){position:absolute;width:7px;height:7px;border-radius:50%;background:var(--faint);transform:translate(-50%,-50%);pointer-events:none}
   :global(.pin-dot):global(.start){background:var(--accent)}
   :global(#pinMarker){position:absolute;width:30px;height:30px;transform:translate(-50%,-88%);font-size:24px;line-height:1;text-align:center;cursor:grab;touch-action:none;z-index:2}

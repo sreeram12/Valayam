@@ -1,8 +1,9 @@
 import { useRef } from 'react';
-import { fmtClock, fmtDist, fmtDur, startMinutes } from '../engine/format';
+import { backByMins, fmtClock, fmtDist, fmtDur } from '../engine/format';
 import { usePlan } from '../state/PlanContext';
-import { interestsSummaryText } from './Itinerary';
+import { interestsSummaryText } from './itinerary/summaries';
 import styles from './SheetNav.module.css';
+import { isDesktopLayout } from '../layout';
 
 void styles;
 
@@ -14,7 +15,7 @@ export default function SheetNav() {
 
   const miniSummary = `${plan.modeLabel(state.mode)} · ${fmtDur(state.minutes)} · ${interestsSummaryText(plan)}`;
   const miniMeta = route.stops.length
-    ? `${fmtDist(state, route.distKm)} · ${t('backBy').toLowerCase()} ${fmtClock(startMinutes(state.startTime) + route.totalMins + state.extra)}`
+    ? `${fmtDist(state, route.distKm)} · ${t('backBy').toLowerCase()} ${fmtClock(backByMins(state, route))}`
     : '';
   const ariaLabel = sheetState === 'minimized' ? 'Show trip options' : sheetState === 'expanded' ? 'Show fewer trip options' : 'Show all trip options';
   const handleLabel = sheetState === 'expanded' ? 'Fewer options' : 'More options';
@@ -36,7 +37,7 @@ export default function SheetNav() {
   };
 
   const onPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (window.innerWidth >= 1024) return;
+    if (isDesktopLayout()) return;
     const el = section(event.currentTarget);
     el?.classList.remove('snapping');
     drag.current = { y: event.clientY, dy: 0, from: sheetState };

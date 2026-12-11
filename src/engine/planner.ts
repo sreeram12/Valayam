@@ -1,5 +1,16 @@
 import { CITIES, MODES, PACES } from '../data/cities';
-import type { DwellPlan, PaceId, PaidPreference, Place, PlanState, PlannedRoute, PlannedStop, RouteLeg } from '../types';
+import type {
+  CustomStart,
+  DwellPlan,
+  PaceId,
+  PaidPreference,
+  Place,
+  PlanState,
+  PlannedRoute,
+  PlannedStop,
+  RouteLeg,
+  StartingPoint,
+} from '../types';
 import { catCounts } from './categories';
 import { currentStart, isExposed, isSheltered, legInfo } from './geo';
 import { effectiveWeather } from './weather';
@@ -62,7 +73,8 @@ export function planStopDwell(place: Place, paceKey: PaceId, paidPref: PaidPrefe
     if (quick <= availMins) return { mode: 'entry', dwell: quick, label: 'highlights visit' };
     return tryPassBy('time');
   }
-  if (quick <= availMins && quick <= Math.max(quick, availMins * 0.8)) {
+  // (The vanilla engine also tested `quick <= max(quick, avail*0.8)`, which is always true.)
+  if (quick <= availMins) {
     return { mode: 'entry', dwell: quick, label: 'highlights visit' };
   }
   return tryPassBy('time');
@@ -84,6 +96,12 @@ export function mulberry(seed: number): () => number {
   };
 }
 
+/** "from" label of a leg: 'Start' for the starting point, else the place's name. */
+function legLabel(point: Place | StartingPoint | CustomStart, start: StartingPoint | CustomStart): string {
+  if (point === start) return 'Start';
+  return ('name' in point ? point.name : point.label) || 'Start';
+}
+
 interface Candidate {
   poi: Place;
   effMins: number;
@@ -93,7 +111,16 @@ interface Candidate {
   plan: DwellPlan;
 }
 
-export function generateRoute(state: PlanState): PlannedRoute {
+export interface GenerateOptions {
+  /**
+   * Lay out exactly these stops, in this order, and add nothing else (no
+   * ride pin, no greedy fill). Used on route, where the loop must stay
+   * predictable: see trimToFit.
+   */
+  ordered?: PlannedStop[];
+}
+
+export function generateRoute(state: PlanState, options: GenerateOptions = {}): PlannedRoute {
   const city = CITIES[state.city];
   const start = currentStart(state);
   const pace = PACES[state.pace] || PACES.balanced;
@@ -107,7 +134,15 @@ export function generateRoute(state: PlanState): PlannedRoute {
   // Scenic rides are NOT pool candidates: default generation must produce
   // exactly the loops it produced before rides existed. A ride joins a loop
   // only when state.rideName pins it (the alternate-option swap-in below).
-  let pool = city.pois.filter((place) => !state.banned[place.name] && place.visitKind !== 'scenic-ride');
+  // Stops already visited on route: kept as the loop's fixed opening, so a
+  // re-plan only changes what comes after them.
+  const prefix = options.ordered ?? state.fixedPrefix ?? [];
+  const visited = new Set(prefix.map((stop) => stop.name));
+  let pool = options.ordered
+    ? []
+    : city.pois.filter(
+        (place) => !state.banned[place.name] && place.visitKind !== 'scenic-ride' && !visited.has(place.name),
+      );
   const fitCounts = catCounts(state.city);
   let guard = 0;
 
@@ -136,17 +171,29 @@ export function generateRoute(state: PlanState): PlannedRoute {
   // eligibility grounds; if settings changed since the offer (new start,
   // smaller budget) and it no longer fits, the pin is skipped rather than
   // blowing the budget.
-  const pinned = state.rideName
+  for (const done of prefix) {
+    const info = legInfo(state, current, done, state.mode);
+    legs.push({ from: legLabel(current, start), to: done.name, dist: info.dist, mins: info.mins, info });
+    stops.push({ ...done });
+    used += info.mins + (done.effMins || done.mins);
+    current = done;
+  }
+
+  const pinned = state.rideName && !options.ordered
     ? city.pois.find(
-        (place) => place.name === state.rideName && place.visitKind === 'scenic-ride' && !state.banned[place.name],
+        (place) =>
+          place.name === state.rideName &&
+          place.visitKind === 'scenic-ride' &&
+          !state.banned[place.name] &&
+          !visited.has(place.name),
       )
     : undefined;
   if (pinned) {
-    const infoTo = legInfo(state, start, pinned, state.mode);
+    const infoTo = legInfo(state, current, pinned, state.mode);
     const infoHome = legInfo(state, pinned, start, state.mode);
-    const plan = scenicRideDwell(pinned, budget - infoTo.mins - infoHome.mins);
+    const plan = scenicRideDwell(pinned, budget - used - infoTo.mins - infoHome.mins);
     if (plan) {
-      legs.push({ from: 'Start', to: pinned.name, dist: infoTo.dist, mins: infoTo.mins, info: infoTo });
+      legs.push({ from: legLabel(current, start), to: pinned.name, dist: infoTo.dist, mins: infoTo.mins, info: infoTo });
       stops.push(toStop(pinned, plan));
       used += infoTo.mins + plan.dwell;
       current = pinned;
@@ -179,7 +226,7 @@ export function generateRoute(state: PlanState): PlannedRoute {
         if (isExposed(place)) weatherAdj -= 38;
         if (isSheltered(place)) weatherAdj += 16;
       }
-      let topoAdj = 0;
+      let topoAdj: number;
       if (state.topo === 'flat') topoAdj = -infoCurrent.absGrade * 7 - Math.max(0, infoCurrent.gain - 25) * 0.5;
       else if (state.topo === 'hills') topoAdj = -infoCurrent.absGrade * 1.2;
       else topoAdj = -infoCurrent.absGrade * 3.2;
@@ -222,7 +269,7 @@ export function generateRoute(state: PlanState): PlannedRoute {
     }
     if (!best) break;
     legs.push({
-      from: current === start ? 'Start' : ('name' in current ? current.name : current.label) || 'Start',
+      from: legLabel(current, start),
       to: best.poi.name,
       dist: best.dist,
       mins: best.t,
@@ -261,6 +308,21 @@ export function generateRoute(state: PlanState): PlannedRoute {
     pace: state.pace,
     entryCostTotal,
   };
+}
+
+/**
+ * "I'm behind" on route: keep the loop exactly as it is, in order, and drop
+ * upcoming stops from the end until it fits the (smaller) budget in `state`.
+ * The first `keep` stops (already visited, plus the one you're heading to
+ * when possible) are never dropped. Predictable on purpose: re-planning the
+ * rest from scratch could swap or reorder stops mid-ride.
+ */
+export function trimToFit(state: PlanState, stops: PlannedStop[], keep: number): PlannedStop[] {
+  let kept = stops;
+  while (kept.length > keep && generateRoute(state, { ordered: kept }).totalMins > state.minutes - state.extra) {
+    kept = kept.slice(0, -1);
+  }
+  return kept;
 }
 
 export interface ScenicRideAlternate {

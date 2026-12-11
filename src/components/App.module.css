@@ -3,6 +3,22 @@
   @media(max-width:640px){:global(.stage){height:100dvh;min-height:560px;max-height:none}}
   :global(.gen-btn){width:100%;border:none;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:14px;font-size:16px;font-weight:700;min-height:52px;letter-spacing:.01em}
   :global(.gen-btn):active{transform:translateY(1px)}
+  /* ===== Phone / tablet layout <1024px: an app shell, not a page =====
+     The document never scrolls: the map fills the screen, the Plan sheet
+     floats over it, and the Stops list (.below) is its own scrolling
+     panel that slides up over the lower part of the map. This keeps the
+     sheet handle and top bar on screen and avoids page rubber-banding
+     inside an iOS web view. */
+  @media(max-width:1023.98px){
+    html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+    :global(.app){height:100dvh;overflow:hidden;position:relative}
+    :global(.stage){height:100dvh;min-height:0;max-height:none}
+    :global(.app) :global(.below){position:fixed;left:0;right:0;bottom:0;top:max(34dvh,250px);z-index:31;max-width:none;margin:0;padding:0 20px calc(40px + env(safe-area-inset-bottom,0px));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--surface);border-radius:24px 24px 0 0;border-top:1px solid var(--line);box-shadow:0 -8px 32px rgba(19,24,21,.14);transform:translateY(105%);visibility:hidden;transition:transform .28s cubic-bezier(.32,.72,.28,1),visibility 0s linear .28s}
+    :global(.app):global(.phone-stops) :global(.below){transform:none;visibility:visible;transition:transform .28s cubic-bezier(.32,.72,.28,1)}
+    :global(.app):global(.phone-stops) :global(.sheet-bottom){display:none}
+    :global(.app):global(.phone-stops) :global(.weather-chip){display:none}
+    :global(.app) :global(.below) :global(.stops-bar){margin:0 -20px;padding:6px 20px}
+  }
   /* ===== Desktop layout ≥1024px: left sidebar + full-height map ===== */
   :global(.desk-chrome),:global(.desk-rail){display:none}
   @media(min-width:1024px){
@@ -55,5 +71,7 @@
     :global(.tchip)[aria-pressed="true"]:hover{background:var(--accent);color:var(--accent-ink)}
     a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   }
+  /* Shown by App when the lazy map chunk fails (lives here, not in MapView's CSS, which didn't load). */
+  :global(.map-unavailable){display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted);background:var(--chip)}
 
 .modRoot{--mod-root:1}

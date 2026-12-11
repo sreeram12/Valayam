@@ -1,4 +1,5 @@
 import type { Coordinates, ModeId, PlanState, WeatherInfo } from '../types';
+import { withTimeout } from './net';
 
 export function effectiveWeather(state: PlanState): WeatherInfo {
   if (state.weatherMode === 'clear') return { cond: 'clear', label: 'Clear & calm (simulated)', temp: 19, windKmh: 8, precip: 0, source: 'Simulated' };
@@ -34,19 +35,27 @@ interface OpenMeteoResponse {
   };
 }
 
-export async function loadLiveWeather(start: Coordinates): Promise<WeatherInfo> {
+/**
+ * WMO weather code (Open-Meteo `weather_code`) → planner condition.
+ * Thunderstorms (95–99) are checked first: they used to fall into the
+ * `>= 85` snow branch, so 'storm' was unreachable.
+ */
+export function weatherCondition(code: number, windKmh: number): WeatherInfo['cond'] {
+  if (code >= 95) return 'storm';
+  if ((code >= 51 && code <= 67) || (code >= 71 && code <= 77) || (code >= 80 && code <= 86)) return 'rain';
+  if (windKmh >= 35) return 'wind';
+  return 'clear';
+}
+
+export async function loadLiveWeather(start: Coordinates, signal?: AbortSignal): Promise<WeatherInfo> {
   const response = await fetch(
     `https://api.open-meteo.com/v1/forecast?latitude=${start.lat}&longitude=${start.lng}&current=temperature_2m,weather_code,wind_speed_10m,precipitation&timezone=auto`,
+    { signal: withTimeout(signal) },
   );
   if (!response.ok) throw new Error(`weather ${response.status}`);
   const json = (await response.json()) as OpenMeteoResponse;
   if (!json.current) throw new Error('no current');
-  const code = json.current.weather_code;
-  let cond: WeatherInfo['cond'] = 'clear';
-  if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) cond = 'rain';
-  else if ((code >= 71 && code <= 77) || code >= 85) cond = 'rain';
-  else if (json.current.wind_speed_10m >= 35) cond = 'wind';
-  else if (code >= 95) cond = 'storm';
+  const cond = weatherCondition(json.current.weather_code, json.current.wind_speed_10m);
   const labelMap: Record<WeatherInfo['cond'], string> = {
     clear: 'Clear / partly cloudy',
     rain: 'Rain / showers',

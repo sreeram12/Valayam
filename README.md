@@ -20,15 +20,15 @@ Responsive: phone layout (bottom sheet) and a laptop/desktop layout
 
 The app is a **React + TypeScript SPA built with Vite**.
 
-**Prerequisites:** Node.js 20+ (current LTS is fine) and npm. No API keys or
+**Prerequisites:** Node.js 20.19+ or 22.13+ (current LTS is fine; CI uses 22) and npm. No API keys or
 environment variables are needed — the frontend calls only public services
 (Open-Meteo for weather, FOSSGIS/OSRM for routing, Overpass for construction
 checks), so those features need an internet connection; everything else works
 once the page has loaded.
 
 ```bash
-git clone https://github.com/sreeram12/City-explorer-app.git
-cd City-explorer-app
+git clone https://github.com/sreeram12/Valayam.git
+cd Valayam
 npm install
 npm run dev
 ```
@@ -45,6 +45,11 @@ Then open **http://localhost:5173**. Useful variations:
 - `npm test` — vitest: planner sweep (15,552 combinations, zero rule
   violations), golden parity against the vanilla engine, data-integrity diff
   against the original data literals, and a jsdom render smoke test.
+- `npm run lint` — ESLint (TypeScript + React hooks rules).
+- `npm run typecheck` — `tsc -b` over the app **and** the tests.
+- `npm run check` — lint, type-check and tests together; run it before
+  pushing. CI (`.github/workflows/ci.yml`) runs lint, tests and the build on
+  every push to `main` and every pull request.
 
 To try the phone layout, resize the browser below 1024px wide (or use the
 device toolbar in devtools); at 1024px and above the desktop sidebar layout
@@ -81,16 +86,29 @@ separate storage.
 - `src/engine/` — planning logic as TS modules along the original seams:
   `planner.ts` (dwell/cost rules + the loop planner), `geo.ts`, `units.ts`,
   `categories.ts`, `describe.ts` (Describe-your-loop parser), `routing.ts`
-  (FOSSGIS/OSRM + Overpass), `weather.ts` (Open-Meteo), `format.ts`.
+  (FOSSGIS/OSRM + Overpass), `weather.ts` (Open-Meteo), `format.ts`,
+  `hours.ts` (stop times and opening-hours warnings), `net.ts` (fetch timeouts).
 - `src/components/` — the UI as React components mirroring the vanilla
   behaviour (map + phone bottom sheet / desktop sidebar, pickers, itinerary,
   settings with the display-only Premium screen, personal starting points,
   on-route mode). Styles are CSS Modules per component plus
   `src/styles/global.css` for the CSS variables and base rules; values and
   breakpoints are unchanged from the original design system.
-- `src/state/` — a single React context holding the plan state (the mirror
-  of the vanilla `state` object). localStorage keys and shapes are identical
-  to the vanilla app (`loop.personalStarts.v1` for personal starting points).
+- `src/state/` — the plan state. `PlanContext.tsx` exposes one context to
+  the components and coordinates the focused pieces beside it:
+  `planStore.ts` (the single plan state; every write goes through `commit`,
+  every re-plan through `withNewRoute`), `useLiveData.ts` (weather, street
+  routing and the closure check — debounced, cancellable, with timeouts),
+  `useToast.ts`, `personalStarts.ts` and `storage.ts` (never-throwing
+  localStorage; all keys in `STORAGE_KEYS`). Keys and shapes are identical to
+  the vanilla app (`loop.personalStarts.v1` for personal starting points).
+- `src/map/` — map settings (`config.ts`, no MapLibre import) and the one
+  place maps are constructed (`createMap.ts`). MapLibre is code-split: the
+  map loads lazily beside the app, not in the first download.
+- `src/components/itinerary/` — the Stops view's parts (`StopRow`,
+  `ElevProfile`, `StartRouteBar`) and `summaries.ts`, the pure text helpers
+  (loop name, notices, condition cards, the copyable itinerary).
+- `src/layout.ts` — the single phone/desktop breakpoint.
 - `api/` — reserved for the future Vercel Functions backend; contains only a
   README explaining the plan. No endpoints exist yet.
 - `tests/` — the vitest suite. The golden-parity and data-integrity tests

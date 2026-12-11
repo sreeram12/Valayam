@@ -1,10 +1,11 @@
 import { browserLocales, detectLocaleTempUnit, detectLocaleUnit } from '../engine/units';
 import type { PlanState } from '../types';
 
-export function nextFullHour(): string {
-  const now = new Date();
-  const hour = (now.getHours() + 1) % 24;
-  return `${String(hour).padStart(2, '0')}:00`;
+/** Default start: the next quarter hour, so the plan starts close to "now" (10:09 → 10:15). */
+export function nextQuarterHour(date: Date = new Date()): string {
+  const total = (Math.floor((date.getHours() * 60 + date.getMinutes()) / 15) + 1) * 15;
+  const mins = total % 1440;
+  return `${String(Math.floor(mins / 60)).padStart(2, '0')}:${String(mins % 60).padStart(2, '0')}`;
 }
 
 export function createDefaultPlanState(): PlanState {
@@ -23,6 +24,7 @@ export function createDefaultPlanState(): PlanState {
     extra: 0,
     rideName: null,
     banned: {},
+    fixedPrefix: null,
     shuffle: 0,
     route: null,
     weatherMode: 'live',
@@ -38,7 +40,7 @@ export function createDefaultPlanState(): PlanState {
     customStartId: null,
     prevStartIdx: 0,
     paidPref: 'free',
-    startTime: nextFullHour(),
+    startTime: nextQuarterHour(),
     describeNote: '',
     pendingCapNote: '',
     parsed: [],

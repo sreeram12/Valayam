@@ -1,14 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { CITIES, MODES } from '../data/cities';
-import { fmtClock, fmtDur, startMinutes } from '../engine/format';
+import { backByMins, fmtClock, fmtDur } from '../engine/format';
+import { DESKTOP_QUERY, isDesktopLayout } from '../layout';
 import { usePlan } from '../state/PlanContext';
+import { readStored, STORAGE_KEYS, writeStored } from '../state/storage';
 import { firstScreenMode, useLocationPermission } from '../state/useLocationPermission';
 import CityPicker from './CityPicker';
 import DescribeBox from './DescribeBox';
 import InterestsChecklist from './InterestsChecklist';
-import Itinerary, { StartRouteBar } from './Itinerary';
-import MapView from './MapView';
+import Itinerary from './Itinerary';
+import StartRouteBar from './itinerary/StartRouteBar';
+import { loopGeneratedText } from './itinerary/summaries';
 import ModeChips from './ModeChips';
 import OnRouteMode from './OnRouteMode';
 import PacePaidControls from './PacePaidControls';
@@ -23,22 +26,52 @@ import TimeChips, { TimeSlider } from './TimeChips';
 import Toast from './Toast';
 import WeatherChip from './WeatherChip';
 import styles from './App.module.css';
+import ErrorBoundary from './ErrorBoundary';
 
-void styles;
+// MapLibre is most of the JavaScript: load it in parallel with first paint
+// instead of blocking the planner UI on it.
+const MapView = lazy(() => import('./MapView'));
+
+const SIDEBAR_MIN = 320;
+const SIDEBAR_MAX = 720;
+/** The stylesheet's default width (440px on very wide screens). */
+const SIDEBAR_DEFAULT = 400;
+
+function clampSidebar(width: number): number {
+  return Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, width));
+}
+
+/** null = use the stylesheet default. */
+function loadSidebarWidth(): number | null {
+  const saved = Number(readStored(STORAGE_KEYS.sidebarWidth));
+  return saved >= SIDEBAR_MIN && saved <= SIDEBAR_MAX ? saved : null;
+}
+
+function saveSidebarWidth(width: number | null): void {
+  writeStored(STORAGE_KEYS.sidebarWidth, width == null ? null : String(Math.round(width)));
+}
 
 function useIsDesktop(): boolean {
   const [isDesktop, setIsDesktop] = useState(
-    () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(min-width: 1024px)').matches,
+    isDesktopLayout,
   );
   useEffect(() => {
     if (!window.matchMedia) return;
-    const query = window.matchMedia('(min-width: 1024px)');
+    const query = window.matchMedia(DESKTOP_QUERY);
     const onChange = () => setIsDesktop(query.matches);
     onChange();
     query.addEventListener?.('change', onChange);
     return () => query.removeEventListener?.('change', onChange);
   }, []);
   return isDesktop;
+}
+
+function MapUnavailable() {
+  return (
+    <div className="map-layer map-unavailable" role="note">
+      The map couldn't load. Your stops and times are still in the itinerary.
+    </div>
+  );
 }
 
 function LocMessage() {
@@ -75,24 +108,9 @@ export default function App() {
   // Desktop sidebar width: null = stylesheet default (400px, 440px on
   // very wide screens). Dragging the edge sets an explicit width that
   // persists on this device; double-clicking the edge resets it.
-  const [sideWidth, setSideWidth] = useState<number | null>(() => {
-    try {
-      const saved = Number(window.localStorage.getItem('loop.sidebarWidth.v1'));
-      return saved >= 320 && saved <= 720 ? saved : null;
-    } catch {
-      return null;
-    }
-  });
-  const applySideWidth = (width: number | null) => {
-    setSideWidth(width);
-    try {
-      if (width == null) window.localStorage.removeItem('loop.sidebarWidth.v1');
-      else window.localStorage.setItem('loop.sidebarWidth.v1', String(Math.round(width)));
-    } catch {
-      // Private mode etc. — the width just won't persist.
-    }
-  };
-  const [deskTab, setDeskTab] = useState<'plan' | 'stops'>('plan');
+  const [sideWidth, setSideWidth] = useState<number | null>(loadSidebarWidth);
+  const [phoneBelow, setPhoneBelow] = useState<HTMLElement | null>(null);
+  const { panelView } = plan;
 
   // Location-permission-aware first screen: when permission is already
   // granted we silently run the normal 📍 locate flow once on load (no
@@ -119,35 +137,18 @@ export default function App() {
     plan.showToast('New variation generated');
   };
 
-  // PlanContext.goToStops() asks for the Stops view via this event so the
-  // desktop sidebar can switch to its (real) Stops tab; on phone the event
-  // is a no-op because there is no tab state.
+  // Switching panels starts the newly shown one at the top.
+  const sheetRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    const onShowStops = () => {
-      setDeskTab('stops');
-      requestAnimationFrame(() => {
-        document.getElementById('deskScroll')?.scrollTo({ top: 0 });
-      });
-    };
-    window.addEventListener('valayam:show-stops', onShowStops);
-    return () => window.removeEventListener('valayam:show-stops', onShowStops);
-  }, []);
-
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (plan.upgradeOpen) plan.setUpgradeOpen(false);
-      else if (plan.addStartOpen) plan.setAddStartOpen(false);
-      else if (plan.settingsOpen) plan.setSettingsOpen(false);
-    };
-    document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [plan]);
+    const scroller = isDesktop ? deskTarget : panelView === 'stops' ? phoneBelow : sheetRef.current;
+    scroller?.scrollTo?.({ top: 0 });
+  }, [panelView, isDesktop, deskTarget, phoneBelow]);
 
   const sheet = (
     <section
       className={`sheet-bottom controls ${plan.sheetState}${state.planned ? ' is-planned' : ''}`}
       id="planSheet"
+      ref={sheetRef}
       aria-label="Trip setup"
     >
       <SheetNav />
@@ -178,18 +179,9 @@ export default function App() {
         id="genBtn"
         onClick={() => {
           const generated = plan.applyPlanPatch({ banned: {}, planned: true, describeNote: '', pendingCapNote: '' });
-          plan.showToast(
-            `Loop generated — ${generated.stops.length} stops, back by ${fmtClock(startMinutes(state.startTime) + generated.totalMins + state.extra)}`,
-          );
+          plan.showToast(loopGeneratedText(state, generated));
           if (plan.sheetState === 'expanded') plan.setSheetState('peek');
-          if (window.matchMedia?.('(min-width: 1024px)').matches) {
-            setDeskTab('stops');
-            plan.goToStops();
-          } else {
-            window.setTimeout(() => {
-              document.querySelector('.results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }, 60);
-          }
+          plan.goToStops();
         }}
       >
         <span>{t('generate')}</span> →
@@ -201,13 +193,16 @@ export default function App() {
         hidden={!route.stops.length}
         onClick={plan.goToStops}
       >
-        See the stops · <span id="seeStopsCount">{route.stops.length}</span> <span aria-hidden="true">→</span>
+        <span>
+          See the stops · <span id="seeStopsCount">{route.stops.length}</span>
+        </span>
+        <span aria-hidden="true">→</span>
       </button>
     </section>
   );
 
   const below = (
-    <main className="below" id="below">
+    <main className="below" id="below" ref={setPhoneBelow}>
       <StartRouteBar />
       <button type="button" className="shuffle-btn" id="shuffleBtn" onClick={surpriseMe}>
         ↻ <span>{t('shuffle')}</span>
@@ -217,11 +212,11 @@ export default function App() {
     </main>
   );
 
-  const backBy = fmtClock(startMinutes(state.startTime) + route.totalMins + state.extra);
+  const backBy = fmtClock(backByMins(state, route));
 
   return (
     <div
-      className={`app${sideCollapsed ? ' side-collapsed' : ''} ${styles.modRoot}`}
+      className={`app${sideCollapsed ? ' side-collapsed' : ''}${!isDesktop && panelView === 'stops' ? ' phone-stops' : ''} ${styles.modRoot}`}
       onPointerDownCapture={() => {
         interactedRef.current = true;
       }}
@@ -230,7 +225,7 @@ export default function App() {
       }}
     >
       <header className="sr-only">
-        <h1>City Exploration App</h1>
+        <h1>Valayam</h1>
         <a className="visually-hidden" href="#results">
           Skip to your loop
         </a>
@@ -247,11 +242,8 @@ export default function App() {
             type="button"
             className="desk-tab"
             data-desk-tab="plan"
-            aria-pressed={deskTab === 'plan'}
-            onClick={() => {
-              setDeskTab('plan');
-              document.getElementById('deskScroll')?.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
+            aria-pressed={panelView === 'plan'}
+            onClick={() => plan.showPlanView()}
           >
             {t('planTab')}
           </button>
@@ -259,11 +251,8 @@ export default function App() {
             type="button"
             className="desk-tab"
             data-desk-tab="stops"
-            aria-pressed={deskTab === 'stops'}
-            onClick={() => {
-              setDeskTab('stops');
-              plan.goToStops();
-            }}
+            aria-pressed={panelView === 'stops'}
+            onClick={plan.goToStops}
           >
             {t('stops')} · {route.stops.length}
           </button>
@@ -304,6 +293,9 @@ export default function App() {
           role="separator"
           aria-orientation="vertical"
           aria-label="Resize sidebar"
+          aria-valuemin={SIDEBAR_MIN}
+          aria-valuemax={SIDEBAR_MAX}
+          aria-valuenow={Math.round(sideWidth ?? SIDEBAR_DEFAULT)}
           title="Drag to resize · double-click to reset"
           tabIndex={0}
           onPointerDown={(event) => {
@@ -312,32 +304,44 @@ export default function App() {
             if (!aside) return;
             const startX = event.clientX;
             const startWidth = aside.getBoundingClientRect().width;
+            let latest = startWidth;
             handle.setPointerCapture(event.pointerId);
             const onMove = (move: PointerEvent) => {
-              applySideWidth(Math.min(720, Math.max(320, startWidth + move.clientX - startX)));
+              latest = clampSidebar(startWidth + move.clientX - startX);
+              setSideWidth(latest);
             };
             const onUp = () => {
               handle.removeEventListener('pointermove', onMove);
               handle.removeEventListener('pointerup', onUp);
               handle.removeEventListener('pointercancel', onUp);
+              saveSidebarWidth(latest); // once per drag, not on every move
             };
             handle.addEventListener('pointermove', onMove);
             handle.addEventListener('pointerup', onUp);
             handle.addEventListener('pointercancel', onUp);
           }}
-          onDoubleClick={() => applySideWidth(null)}
+          onDoubleClick={() => {
+            setSideWidth(null);
+            saveSidebarWidth(null);
+          }}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
             event.preventDefault();
             const aside = event.currentTarget.parentElement;
-            const current = sideWidth ?? (aside ? aside.getBoundingClientRect().width : 400);
-            applySideWidth(Math.min(720, Math.max(320, current + (event.key === 'ArrowRight' ? 16 : -16))));
+            const current = sideWidth ?? aside?.getBoundingClientRect().width ?? SIDEBAR_DEFAULT;
+            const next = clampSidebar(current + (event.key === 'ArrowRight' ? 16 : -16));
+            setSideWidth(next);
+            saveSidebarWidth(next);
           }}
         />
       </aside>
 
       <section className="stage" aria-label="Map and planner">
-        <MapView />
+        <ErrorBoundary fallback={<MapUnavailable />}>
+          <Suspense fallback={<div className="map-layer" aria-busy="true" />}>
+            <MapView />
+          </Suspense>
+        </ErrorBoundary>
         {!isDesktop ? <StartBar onOpenSettings={() => plan.setSettingsOpen(true)} /> : null}
         {!isDesktop ? <LocMessage /> : null}
         <RoutePill />
@@ -347,7 +351,7 @@ export default function App() {
       <div ref={setPhoneBelowTarget} />
 
       {isDesktop && deskTarget
-        ? deskTab === 'plan'
+        ? panelView === 'plan'
           ? createPortal(sheet, deskTarget)
           : createPortal(below, deskTarget)
         : phoneSheetTarget

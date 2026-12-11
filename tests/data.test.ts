@@ -63,27 +63,30 @@ describe('data integrity vs vanilla js/data.js', () => {
     expect(JSON.parse(JSON.stringify(CITY_CURRENCY))).toEqual(JSON.parse(JSON.stringify(vanilla.CITY_CURRENCY)));
   });
 
-  it('deep-matches the i18n dictionaries', () => {
-    // Post-migration additions: components built during the React port
-    // referenced these keys but no dictionary ever defined them, so the
-    // raw key names rendered on screen (e.g. "paceDesc_balanced"). They
-    // exist only in the React dictionaries, English-only for now (other
-    // locales fall back to English, as with other long copy).
-    const POST_MIGRATION_KEYS = [
-      'addMyStartTitle', 'addStartNote', 'alternateOption', 'backToOriginalLoop', 'cancel',
-      'collapseSidebar', 'customise', 'delete',
-      'describePh', 'dropPin', 'expandSidebar', 'heard', 'hillsPref',
-      'liveWeather', 'makeThisThePlan', 'mineGroup', 'myStarts', 'nameYourStart', 'noPointYet',
-      'noSavedStarts', 'paceDesc_balanced', 'paceDesc_moving', 'paceDesc_stops',
-      'pickPointFirst', 'pinSet', 'planTab', 'recommended', 'saveStart', 'scenicRide', 'simWeatherNote',
-      'startAt', 'startDeleted', 'startName', 'startNamePh', 'startSaved',
-      'startingPoint', 'tapAgainDelete', 'tooFarStart', 'tooFarStart2',
-      'unitAutoNote', 'unitFromLoc', 'unitKm', 'unitManualNote', 'unitMi', 'unitsSetKm', 'unitsSetMiles',
-      'useMyLocation', 'useStart', 'whereExploring', 'whereIsIt', 'youreRiding',
-    ];
-    const reactI18N = JSON.parse(JSON.stringify(I18N)) as Record<string, Record<string, string>>;
-    for (const key of POST_MIGRATION_KEYS) delete reactI18N.en[key];
-    expect(reactI18N).toEqual(JSON.parse(JSON.stringify(vanilla.I18N)));
+  it('keeps every vanilla i18n string, and every locale covers every English key', () => {
+    // The React dictionaries have grown past the vanilla ones: keys added
+    // during the port, and full translations for keys the vanilla app only
+    // had in English. Every vanilla string must still be there unchanged,
+    // except these deliberate copy edits.
+    const INTENTIONAL_CHANGES = new Set([
+      'en.dsBlock', // developer wording ("needs a key") replaced with user-facing copy
+      'en.psPinHint', // the pin is now set on a real street map, not a dot pad
+    ]);
+    const reactI18N = I18N as unknown as Record<string, Record<string, string>>;
+    const vanillaI18N = vanilla.I18N as Record<string, Record<string, string>>;
+    const changed: string[] = [];
+    for (const [lang, strings] of Object.entries(vanillaI18N)) {
+      for (const [key, value] of Object.entries(strings)) {
+        if (INTENTIONAL_CHANGES.has(`${lang}.${key}`)) continue;
+        if (reactI18N[lang]?.[key] !== value) changed.push(`${lang}.${key}`);
+      }
+    }
+    expect(changed).toEqual([]);
+    const missing: string[] = [];
+    for (const [lang, strings] of Object.entries(reactI18N)) {
+      for (const key of Object.keys(reactI18N.en!)) if (!(key in strings)) missing.push(`${lang}.${key}`);
+    }
+    expect(missing).toEqual([]);
     expect(JSON.parse(JSON.stringify(CAT_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.CAT_I18N)));
     expect(JSON.parse(JSON.stringify(MODE_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.MODE_I18N)));
     expect(JSON.parse(JSON.stringify(PACE_I18N))).toEqual(JSON.parse(JSON.stringify(vanilla.PACE_I18N)));
