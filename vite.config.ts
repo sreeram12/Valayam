@@ -8,16 +8,11 @@ export default defineConfig({
     // (~1.1 MB), loaded lazily beside the app; the app chunk is ~510 kB,
     // mostly the curated city data. Raise this only deliberately.
     chunkSizeWarningLimit: 1150,
-    rollupOptions: {
-      treeshake: {
-        // The component CSS Modules intentionally use :global() selectors
-        // (the design system predates the port and its class names are the
-        // contract with the vendor map helpers). Their style objects are
-        // referenced but carry no local classes, so Rollup would otherwise
-        // tree-shake the modules — and their CSS — out of the build.
-        moduleSideEffects: 'no-external',
-      },
-    },
+    // CSS Modules here use :global() selectors, so a component's `styles`
+    // object only keeps its stylesheet in the bundle if the component uses
+    // a class from it (each has `styles.modRoot` or similar). An unused
+    // import is tree-shaken with its CSS; scripts/assert-bundle.mjs fails
+    // the build if any module's styles go missing.
   },
   test: {
     environment: 'jsdom',

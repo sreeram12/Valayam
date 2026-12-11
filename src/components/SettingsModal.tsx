@@ -5,7 +5,6 @@ import type { LocaleCode, TopoPreference, UnitSystem, WeatherMode } from '../typ
 import styles from './SettingsModal.module.css';
 import Dialog from './Dialog';
 
-void styles;
 
 const WEATHER_MODES: WeatherMode[] = ['live', 'clear', 'rain', 'wind'];
 const TOPO_ORDER: TopoPreference[] = ['flat', 'balanced', 'hills'];
@@ -21,7 +20,7 @@ export default function SettingsModal() {
   };
 
   return (
-    <Dialog id="settingsSheet" labelledBy="settingsTitle" onClose={() => plan.setSettingsOpen(false)}>
+    <Dialog id="settingsSheet" labelledBy="settingsTitle" className={styles.modRoot} onClose={() => plan.setSettingsOpen(false)}>
       <h2 id="settingsTitle">{t('settings')}</h2>
       <button
         type="button"

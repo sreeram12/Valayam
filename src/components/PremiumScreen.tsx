@@ -2,7 +2,6 @@ import { usePlan } from '../state/PlanContext';
 import styles from './PremiumScreen.module.css';
 import Dialog from './Dialog';
 
-void styles;
 
 const FEATURES: { label: string; soon?: boolean }[] = [
   { label: 'Time-boxed loops in all 18 cities' },
@@ -21,7 +20,7 @@ export default function PremiumScreen() {
   const { upgradeOpen, setUpgradeOpen } = usePlan();
   if (!upgradeOpen) return null;
   return (
-    <Dialog id="upgradeSheet" labelledBy="upgradeTitle" className="above" onClose={() => setUpgradeOpen(false)}>
+    <Dialog id="upgradeSheet" labelledBy="upgradeTitle" className={`above ${styles.modRoot}`} onClose={() => setUpgradeOpen(false)}>
       <h2 id="upgradeTitle">Premium</h2>
       <p className="up-note">One simple choice. Both paid plans include everything — no feature is held back from Lifetime.</p>
       <div className="plan-card">

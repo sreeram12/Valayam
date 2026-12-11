@@ -5,7 +5,6 @@ import { interestsSummaryText } from './itinerary/summaries';
 import styles from './SheetNav.module.css';
 import { isDesktopLayout } from '../layout';
 
-void styles;
 
 export default function SheetNav() {
   const plan = usePlan();

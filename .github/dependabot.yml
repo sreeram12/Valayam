@@ -5,3 +5,28 @@ updates:
     schedule:
       interval: "weekly"
     open-pull-requests-limit: 5
+    groups:
+      # These must move together: @vitejs/plugin-react and vitest each
+      # require a matching Vite major, so separate PRs fail on their own.
+      vite-toolchain:
+        patterns:
+          - "vite"
+          - "@vitejs/*"
+          - "vitest"
+          - "jsdom"
+      lint:
+        patterns:
+          - "eslint"
+          - "@eslint/*"
+          - "typescript-eslint"
+          - "eslint-plugin-*"
+          - "globals"
+    ignore:
+      # typescript-eslint does not support TypeScript 7 yet. Remove this
+      # once it does (the .css declaration TS 7 needs is already in place).
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
