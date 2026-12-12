@@ -268,6 +268,19 @@ describe('loop cards and details', () => {
   });
 });
 
+describe('settings', () => {
+  it('has no Premium / upgrade offer: everything is free', async () => {
+    useLayout('phone');
+    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    const container = await renderApp();
+    await click(container.querySelector('#gearBtn'));
+    const sheet = container.querySelector('#settingsSheet')!;
+    expect(sheet).not.toBeNull();
+    expect(sheet.textContent).not.toMatch(/Premium|see plans|\$\d/);
+    expect(container.querySelector('#premiumRow, #upgradeSheet')).toBeNull();
+  });
+});
+
 describe('add my own starting point', () => {
   it('opens from Settings with its street map sized to show (not 0px tall)', async () => {
     useLayout('phone');

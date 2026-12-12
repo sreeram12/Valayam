@@ -12,7 +12,6 @@ import FiltersSheet from './FiltersSheet';
 import OnRouteMode from './OnRouteMode';
 import PersonalStarts from './PersonalStarts';
 import PlanScreen from './PlanScreen';
-import PremiumScreen from './PremiumScreen';
 import Results from './Results';
 import SettingsModal from './SettingsModal';
 import StartPicker from './StartPicker';
@@ -270,7 +269,6 @@ export default function App() {
 
       {welcomeSeen ? null : <Welcome />}
       <SettingsModal />
-      <PremiumScreen />
       <PersonalStarts />
       <FiltersSheet />
       <StartPicker />

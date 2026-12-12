@@ -5,12 +5,12 @@ import type { LocaleCode, TopoPreference, UnitSystem } from '../types';
 import styles from './SettingsModal.module.css';
 import Dialog from './Dialog';
 import DialogHandle from './DialogHandle';
-import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PlusIcon, SparkIcon } from './icons';
+import { ChevronDownIcon, CloseIcon, PlusIcon } from './icons';
 
 const TOPO_ORDER: TopoPreference[] = ['flat', 'balanced', 'hills'];
 
 /**
- * Settings: Premium, then grouped preferences (language, distance units,
+ * Settings: grouped preferences (language, distance units,
  * hills), then saved starting points. Weather is always live, so there is
  * no weather option here.
  */
@@ -39,23 +39,6 @@ export default function SettingsModal() {
         </button>
       </div>
 
-      <button
-        type="button"
-        className="set-premium"
-        id="premiumRow"
-        aria-haspopup="dialog"
-        onClick={() => {
-          close();
-          plan.setUpgradeOpen(true);
-        }}
-      >
-        <span className="set-premium-icon" aria-hidden="true">
-          <SparkIcon size={20} />
-        </span>
-        <span className="set-premium-text">{t('premiumRow')}</span>
-        <span className="set-badge">{t('planFree')}</span>
-        <ChevronRightIcon size={18} />
-      </button>
 
       <section className="set-group">
         <div className="set-row">

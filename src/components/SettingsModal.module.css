@@ -19,10 +19,6 @@
   :global(.set-head){display:flex;align-items:center;justify-content:space-between;padding:4px 0 0 4px}
   :global(.sheet-overlay) :global(.set-head) h2{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em}
   :global(.set-close){width:44px;height:44px;border-radius:999px;border:0;background:var(--color-surface);color:var(--color-ink);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-float);cursor:pointer}
-  :global(.set-premium){display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:12px 14px;border:0;border-radius:18px;text-align:left;cursor:pointer;color:var(--color-hero-ink);background:linear-gradient(135deg,var(--color-hero-from),var(--color-hero-to));font-weight:700;font-size:15px}
-  :global(.set-premium-icon){width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;flex:none;color:var(--color-sun)}
-  :global(.set-premium-text){flex:1;min-width:0}
-  :global(.set-badge){padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:12px;font-weight:700}
   :global(.set-group){background:var(--color-surface);border-radius:18px;box-shadow:0 1px 2px rgba(13,38,36,.06);overflow:hidden}
   :global(.set-row){display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;min-height:56px}
   :global(.set-row)+:global(.set-row){border-top:1px solid var(--color-line)}
@@ -47,6 +43,6 @@
   :global(.set-mini-danger):global(.armed){background:var(--color-warn-bg);border-color:var(--color-warn-ink)}
   :global(.set-add){display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;border-radius:14px;border:1.5px dashed var(--color-chip-line);background:transparent;color:var(--color-accent);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
   :global(.set-done){min-height:52px;border:0;border-radius:999px;background:var(--color-accent);color:var(--color-on-accent);font:inherit;font-size:16px;font-weight:800;cursor:pointer}
-  :global(.set-close):focus-visible,:global(.set-premium):focus-visible,:global(.set-seg-btn):focus-visible,:global(.set-mini):focus-visible,:global(.set-add):focus-visible,:global(.set-done):focus-visible,:global(.set-select) select:focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}
+  :global(.set-close):focus-visible,:global(.set-seg-btn):focus-visible,:global(.set-mini):focus-visible,:global(.set-add):focus-visible,:global(.set-done):focus-visible,:global(.set-select) select:focus-visible{outline:3px solid var(--color-accent);outline-offset:2px}
 
 .modRoot{--mod-root:1}

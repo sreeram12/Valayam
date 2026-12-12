@@ -129,8 +129,6 @@ interface PlanContextValue {
   selectStop: (index: number | null) => void;
   settingsOpen: boolean;
   setSettingsOpen: (open: boolean) => void;
-  upgradeOpen: boolean;
-  setUpgradeOpen: (open: boolean) => void;
   addStartOpen: boolean;
   setAddStartOpen: (open: boolean) => void;
   notice: ReplanNotice | null;
@@ -214,7 +212,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState<FocusRequest | null>(null);
   const [selectedStop, setSelectedStop] = useState<number | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [addStartOpen, setAddStartOpen] = useState(false);
   const [notice, setNotice] = useState<ReplanNotice | null>(null);
   const [onRoute, setOnRoute] = useState<OnRouteState>(DEFAULT_ON_ROUTE);
@@ -481,8 +478,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       selectStop: setSelectedStop,
       settingsOpen,
       setSettingsOpen,
-      upgradeOpen,
-      setUpgradeOpen,
       addStartOpen,
       setAddStartOpen,
       notice,
@@ -527,7 +522,6 @@ export function PlanProvider({ children }: { children: ReactNode }) {
       clearFocus,
       selectedStop,
       settingsOpen,
-      upgradeOpen,
       addStartOpen,
       notice,
       onRoute,
