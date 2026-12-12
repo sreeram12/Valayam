@@ -11,6 +11,7 @@ export const STORAGE_KEYS = {
   welcomeSeen: 'loop.welcomeSeen.v1',
   mapView: 'loop.mapView.v1',
   placeHeights: 'loop.placeHeights.v1',
+  loopFeedback: 'loop.feedback.v1',
 } as const;
 
 export function readStored(key: string): string | null {

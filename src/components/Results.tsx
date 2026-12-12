@@ -1,3 +1,4 @@
+import { trackUsage } from '../state/usage';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { fmtClock, fmtDur, startMinutes } from '../engine/format';
 import { fill } from '../i18n';
@@ -112,6 +113,7 @@ export default function Results() {
   // New ideas: steer away from this batch (its opening and main stops) with
   // fresh seeds; if that leaves nothing that fits, just re-seed.
   const newIdeas = () => {
+    trackUsage('new-ideas');
     // Plan the new batch with every real height known so far.
     const elevSeq = latestElevSeq();
     if (elevSeq !== (state.elevSeq ?? 0)) applyPlanPatch({ elevSeq });
@@ -245,6 +247,7 @@ export default function Results() {
                         className="v2-btn v2-sec loop-details"
                         onClick={() => {
                           select(index, false);
+                          trackUsage('open-details');
                           plan.showDetails();
                         }}
                       >

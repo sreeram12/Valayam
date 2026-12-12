@@ -1,3 +1,4 @@
+import { trackUsage } from '../state/usage';
 import { useEffect, useState } from 'react';
 import { usePlan } from '../state/PlanContext';
 import { ArrowRightIcon, LocateIcon } from './icons';
@@ -30,6 +31,9 @@ export default function PlanScreen() {
   const findLoops = () => {
     // Plan with every real height known so far (see engine/realElevation).
     plan.applyPlanPatch({ banned: {}, extra: 0, planned: true, describeNote: '', pendingCapNote: '', elevSeq: latestElevSeq() });
+    trackUsage('find-loops');
+    trackUsage(`city/${state.city}`, true);
+    trackUsage(`mode/${state.mode}`, true);
     plan.showResults();
   };
   return (

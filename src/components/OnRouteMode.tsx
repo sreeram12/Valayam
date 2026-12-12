@@ -1,3 +1,4 @@
+import { trackUsage } from '../state/usage';
 import { useEffect, useState } from 'react';
 import { backByMins, fmtClock, fmtDist, fmtDur, minutesUntil } from '../engine/format';
 import { trimToFit } from '../engine/planner';
@@ -79,6 +80,7 @@ export default function OnRouteMode() {
 
   const advance = () => {
     if (isFinish) {
+      trackUsage('finished-loop');
       plan.setOnRoute(ENDED);
       plan.showToast(t('arrived'));
       return;

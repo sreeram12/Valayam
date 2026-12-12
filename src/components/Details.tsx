@@ -1,3 +1,5 @@
+import { LoopFeedback } from './itinerary/LoopFeedback';
+import { trackUsage } from '../state/usage';
 import { useEffect, useState } from 'react';
 import { rideLikelyRunning, stopTimes, hoursWarning } from '../engine/hours';
 import { backByMins, fmtClock, fmtCost, fmtDur, plainWeatherLabel, startMinutes } from '../engine/format';
@@ -377,6 +379,7 @@ export default function Details() {
               </button>
             </div>
           </details>
+          <LoopFeedback />
         </div>
         <div className="v2-footer details-footer">
           <a
@@ -387,6 +390,7 @@ export default function Details() {
             rel="noopener noreferrer"
             aria-label={t('gmaps')}
             title={t('gmaps')}
+            onClick={() => trackUsage('google-maps')}
           >
             <MapIcon size={22} />
           </a>

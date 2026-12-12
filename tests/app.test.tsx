@@ -232,6 +232,23 @@ describe('loop cards and details', () => {
     for (const jargon of ['— live', 'Open-Meteo', 'FOSSGIS', 'OSRM', 'Modelled', 'penalty', 'Routing:', 'pts.']) expect(text).not.toContain(jargon);
   });
 
+  it('asks once whether the loop was useful, and remembers the answer', async () => {
+    useLayout('phone');
+    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    const container = await renderApp();
+    await click(container.querySelector('#genBtn'));
+    await waitForLoops();
+    await click(container.querySelector('.loop-card .loop-details'));
+    expect(container.querySelector('.loop-feedback-ask')?.textContent).toBe('Was this loop useful?');
+    await click(container.querySelector('#feedbackYes'));
+    expect(container.querySelector('.loop-feedback-thanks')?.textContent).toMatch(/Thanks/);
+    expect(window.localStorage.getItem(STORAGE_KEYS.loopFeedback)).toBe('up');
+    await click(container.querySelector('#detailsBack'));
+    await waitForLoops();
+    await click(container.querySelector('.loop-card .loop-details'));
+    expect(container.querySelector('.loop-feedback')).toBeNull();
+  });
+
   it('a missing interest is explained by this loop, never as the city lacking it', async () => {
     useLayout('phone');
     window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
