@@ -1,30 +1,46 @@
 # Valayam
 
-Time-boxed city exploration for travellers: pick a starting point, a transport mode
-(walk / bike / e-bike / scooter) and an exact time budget (30 min – 6 h), and the app
-generates a return-to-start loop that fits the time — with realistic stop durations,
-ticket costs, hills and weather considered, and re-planning if you linger.
+**Plan a loop around a city in the time you have, and get back on time.**
 
-**Promise:** "Back on time, even if you linger."
+Pick a starting point, how long you have, how you're getting around (walk, bike, e-bike or scooter) and what you're into. Valayam plans a few loop options that bring you back to where you started by your "back by" time.
 
-## Status
+**Try it:** [valayam.vercel.app](https://valayam.vercel.app). Free, no account.
 
-Web MVP / private beta. 18 cities (San Francisco, New York, Los Angeles, Chicago,
-Boston, Seattle, Washington D.C., Miami, Las Vegas, New Orleans, Austin, San Diego,
-Paris, London, Rome, Barcelona, Amsterdam, Tokyo). No account, no backend yet —
-all data is curated in the client, personal starting points live in localStorage.
-Responsive: phone layout (bottom sheet) and a laptop/desktop layout
-(sidebar + full-height map) at ≥1024px from the same codebase.
+*Valayam* (വലയം) is Malayalam for "circle" or "ring".
 
-## Running it locally
+---
 
-The app is a **React + TypeScript SPA built with Vite**.
+## What it does
 
-**Prerequisites:** Node.js 20.19+ or 22.13+ (current LTS is fine; CI uses 22) and npm. No API keys or
-environment variables are needed — the frontend calls only public services
-(Open-Meteo for weather, FOSSGIS/OSRM for routing, Overpass for construction
-checks), so those features need an internet connection; everything else works
-once the page has loaded.
+- **Loops planned around a deadline, not a distance.** Choose 45 minutes to 6 hours. Each option shows its stops, ride or walk times and a back-by time.
+- **Several options, and New ideas** for a different batch.
+- **Real hills.** Each loop shows its real climb and steepest stretch. *Prefer flat*, *Balanced* and *Hills fine* change which loops are chosen and how long the legs take.
+- **Opening hours.** Warns when a stop may be closed when you'd arrive.
+- **Weather.** Uses the live forecast and adjusts for rain and wind.
+- **Linger longer.** Add 10 or 20 minutes at a stop and the plan re-fits.
+- **Street routing** for each mode, then open the loop in Google Maps or follow it stop by stop in the app (*Start loop*).
+- **18 cities:** San Francisco, New York, Los Angeles, Chicago, Boston, Seattle, Washington DC, Miami, Las Vegas, New Orleans, Austin, San Diego, Paris, London, Rome, Barcelona, Amsterdam and Tokyo.
+- **8 languages:** English, Spanish, French, German, Italian, Portuguese, Japanese and Chinese.
+- **Your own starting points** (a hotel, home or a bike shop), saved on your device.
+- **Phone and desktop layouts** from one codebase: a bottom sheet under 1024 px, a sidebar from 1024 px up.
+
+## How it works
+
+Everything runs in the browser. There is no backend and no account.
+
+| Piece | Where | Notes |
+|---|---|---|
+| Places | `src/data/cities.ts` | Hand-curated: about 260 places and 140 starting points, each with category, typical visit length, opening hours and ticket information. |
+| Loop planner | `src/engine/planner.ts`, `src/state/alternatives.ts` | Builds loops that fit the time budget, scores them on interests, pace, cost, hills and weather, and returns a few varied options. Deterministic for the same inputs. |
+| Street routing | `src/engine/routing.ts` | Public OpenStreetMap routing servers (FOSSGIS OSRM), one profile per mode. |
+| Elevation | `src/engine/terrain.ts`, `src/engine/elevation.ts` | Open Terrarium terrain tiles (bare ground; USGS 3DEP about 10 m in the US), sampled along each routed loop. The real climb on each leg then feeds back into planning (`src/engine/realElevation.ts`). |
+| Weather | `src/engine/weather.ts` | Open-Meteo forecast for the start point. |
+| Map | `src/map/`, `src/components/MapView.tsx` | MapLibre GL with the keyless OpenFreeMap "Liberty" style. |
+| State | `src/state/` | One plan store; every change goes through `commit` and every re-plan through `withNewRoute`. Live data (routing, weather, heights) is debounced and cancellable. |
+
+## Getting started
+
+You need Node.js 22 or later and npm. No API keys or environment variables are needed.
 
 ```bash
 git clone https://github.com/sreeram12/Valayam.git
@@ -33,136 +49,77 @@ npm install
 npm run dev
 ```
 
-Then open **http://localhost:5173**. Useful variations:
+Then open http://localhost:5173. Make the window narrower than 1024 px to see the phone layout.
 
-- `npm install` — an `.npmrc` with `legacy-peer-deps=true` is included; it
-  works around an npm arborist crash on the vitest peer-dependency tree, so a
-  plain install just works.
-- `npm run dev` — Vite dev server with hot reload (the command above).
-- `npm run build` — type-checks (`tsc -b`, strict) and builds to `dist/`.
-- `npm run preview` — serves that production build locally at
-  **http://localhost:4173**; use this to check exactly what Vercel will deploy.
-- `npm test` — vitest: planner sweep (15,552 combinations, zero rule
-  violations), golden parity against the vanilla engine, data-integrity diff
-  against the original data literals, and a jsdom render smoke test.
-- `npm run lint` — ESLint (TypeScript + React hooks rules).
-- `npm run typecheck` — `tsc -b` over the app **and** the tests.
-- `npm run check` — lint, type-check and tests together; run it before
-  pushing. CI (`.github/workflows/ci.yml`) runs lint, tests and the build on
-  every push to `main` and every pull request.
+| Command | What it does |
+|---|---|
+| `npm run dev` | Dev server with hot reload |
+| `npm test` | Vitest suite: planner rules, real elevation, layout and interaction tests (jsdom) |
+| `npm run lint` | ESLint (TypeScript and React hooks rules) |
+| `npm run typecheck` | `tsc -b`, strict, over the app and tests |
+| `npm run check` | Lint, type-check and tests together |
+| `npm run build` | Type-check and build to `dist/`, then check the bundle (MapLibre worker and every CSS Module present) |
+| `npm run preview` | Serve the production build at http://localhost:4173 |
 
-To try the phone layout, resize the browser below 1024px wide (or use the
-device toolbar in devtools); at 1024px and above the desktop sidebar layout
-takes over. Personal starting points and settings persist in the browser's
-localStorage, per origin — the dev server and the preview server have
-separate storage.
+CI (`.github/workflows/ci.yml`) runs lint, tests and the build on every pull request and every push to `main`. Vercel deploys `main` to production.
 
-### Vercel
+## Project layout
 
-- Import this repo, framework preset: **Vite**, build command: `npm run build`,
-  output directory: `dist`.
-- Or from the CLI: `vercel deploy` in this folder.
+```
+src/
+  components/   React UI (one CSS Module per component), itinerary/ parts
+  data/         cities, places, starting points
+  engine/       planner, routing, elevation, weather, hours, formatting
+  i18n/         translations and t() helpers
+  map/          MapLibre setup
+  native/       Capacitor bridge for the Android app (does nothing on the web)
+  state/        plan store, live data, storage, usage counts
+  styles/       global CSS variables and base rules
+tests/          Vitest suite; fixtures/ holds the original engine for parity tests
+scripts/        build helpers (MapLibre worker copy, bundle check)
+```
 
-## Project structure
+**A note on CSS Modules:** every component must use its module's `styles.modRoot`, or the bundler drops that module's CSS. `npm run build` fails if one goes missing.
 
-- `index.html` — the Vite entry: a `#root` div plus the module script to
-  `src/main.tsx`.
-- The map is **stock MapLibre GL from npm** (`maplibre-gl`, pinned in
-  `package.json` / `package-lock.json`), imported by
-  `src/components/MapView.tsx` together with its bundled CSS. The basemap is
-  the keyless OpenFreeMap "Liberty" style
-  (`https://tiles.openfreemap.org/styles/liberty`; style, tiles, glyphs
-  and sprites all served from `tiles.openfreemap.org`). The
-  previous Meta artifact map runtime that shipped under `public/vendor/`
-  has been removed — it only painted tiles inside Muse's artifact hosting.
-- `src/types.ts` — the domain model (Place, StartingPoint, City, Mode, Pace,
-  PlanState, PlannedRoute, …).
-- `src/data/cities.ts` — the data literals as typed TS: categories, modes,
-  paces, currencies, and the CITIES table (18 cities, 263 places, 140
-  starting points). Value-identical to the original `js/data.js` (verified by
-  a programmatic diff in the test suite).
-- `src/i18n/` — language dictionaries (8 locales) plus the typed `t()` /
-  label helpers.
-- `src/engine/` — planning logic as TS modules along the original seams:
-  `planner.ts` (dwell/cost rules + the loop planner), `geo.ts`, `units.ts`,
-  `categories.ts`, `describe.ts` (Describe-your-loop parser), `routing.ts`
-  (FOSSGIS/OSRM + Overpass), `weather.ts` (Open-Meteo), `format.ts`,
-  `hours.ts` (stop times and opening-hours warnings), `net.ts` (fetch timeouts).
-- `src/components/` — the UI as React components mirroring the vanilla
-  behaviour (map + phone bottom sheet / desktop sidebar, pickers, itinerary,
-  settings with the display-only Premium screen, personal starting points,
-  on-route mode). Styles are CSS Modules per component plus
-  `src/styles/global.css` for the CSS variables and base rules; values and
-  breakpoints are unchanged from the original design system.
-- `src/state/` — the plan state. `PlanContext.tsx` exposes one context to
-  the components and coordinates the focused pieces beside it:
-  `planStore.ts` (the single plan state; every write goes through `commit`,
-  every re-plan through `withNewRoute`), `useLiveData.ts` (weather, street
-  routing and the closure check — debounced, cancellable, with timeouts),
-  `useToast.ts`, `personalStarts.ts` and `storage.ts` (never-throwing
-  localStorage; all keys in `STORAGE_KEYS`). Keys and shapes are identical to
-  the vanilla app (`loop.personalStarts.v1` for personal starting points).
-- `src/map/` — map settings (`config.ts`, no MapLibre import) and the one
-  place maps are constructed (`createMap.ts`). MapLibre is code-split: the
-  map loads lazily beside the app, not in the first download.
-- `src/components/itinerary/` — the Stops view's parts (`StopRow`,
-  `ElevProfile`, `StartRouteBar`) and `summaries.ts`, the pure text helpers
-  (loop name, notices, condition cards, the copyable itinerary).
-- `src/layout.ts` — the single phone/desktop breakpoint.
-- `api/` — reserved for the future Vercel Functions backend; contains only a
-  README explaining the plan. No endpoints exist yet.
-- `tests/` — the vitest suite. The golden-parity and data-integrity tests
-  load the vanilla engine/data from `tests/fixtures/vanilla/` (vendored
-  copies of the original `js/` files), so the suite is fully self-contained
-  in this repo.
+## Android app (archived)
 
-## Known launch blockers (do not treat as production-ready)
+A Capacitor Android app was built and parked. Its code is kept at the tag `archive/android-capacitor`:
 
-1. **Routing** uses the FOSSGIS/OSRM public routing service — demo-grade
-   (rate-limited, no SLA, non-commercial terms). A production routing decision
-   (self-hosted OSRM/Valhalla or a paid provider) is required before public launch.
-2. **Field proof** — the back-by-time promise has not yet been validated on real
-   walked/ridden loops.
-3. **Payments** — pricing is decided (Free / $3.99 monthly / $50 lifetime, both paid
-   tiers include everything) but not wired; the in-app pricing screen is display-only.
-4. **Data** — places, prices, durations, addresses and ticket links are hand-curated
-   in the client. Launch plan: move to a database kept current by a background job,
-   with an AI-agent vetting pipeline for new/changed places and user suggestions.
+```bash
+git switch -c android-capacitor archive/android-capacitor
+```
 
-## Data sources
+The web code on `main` still includes the small native bridge in `src/native/`, so the app can be brought back up to date.
 
-OpenStreetMap (routing + construction checks), Open-Meteo (weather).
-Prices/durations are modelled approximations and are labelled as such in the app.
+## Privacy
 
-## Privacy — what leaves the device
+- No account, no cookies, no ads.
+- **Anonymous usage counts** with Vercel Web Analytics, on the deployed site only: page views plus a handful of actions (for example "found loops" or "started a loop"), with no personal data or locations.
+- **Sent to third parties:** to plan a loop, route coordinates go to the OpenStreetMap routing servers and the start point goes to Open-Meteo for weather. Map tiles and terrain tiles are downloaded from their public hosts.
+- **Stored only in your browser:** personal starting points, settings and cached place heights.
 
-There is no account and no analytics in the frontend. Planning a loop sends
-only what the feature needs, over HTTPS: the route's coordinates to the
-routing service (routing.openstreetmap.de), a small bounding box around the
-route to the construction check (overpass-api.de), and the start coordinates
-to the weather service (api.open-meteo.com). Map tiles and fonts come from
-their usual providers. If you use your current location or a personal
-starting point, those coordinates are part of the route sent for routing —
-the country/units decision itself is made on-device and is never sent
-anywhere. Personal starting points are stored only in the browser's
-localStorage. A user-facing privacy note ships with the public launch.
+## Data and credits
 
-## Security
+- Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+- Map style and tiles: [OpenFreeMap](https://openfreemap.org)
+- Routing: [FOSSGIS OSRM](https://routing.openstreetmap.de)
+- Weather: [Open-Meteo](https://open-meteo.com)
+- Elevation: [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (USGS 3DEP, SRTM and others)
 
-- No secrets in the repo; backend keys will live in Vercel environment
-  variables only (`.env*` is gitignored).
-- `vercel.json` sets HSTS, `nosniff`, a strict referrer policy, a
-  permissions policy (geolocation for the app itself only) and framing
-  protection. The Content-Security-Policy ships in **Report-Only** mode
-  first: watch a real browser session for violations (the map's style,
-  tile, glyph and sprite hosts are the OpenFreeMap hosts listed above),
-  then switch the header key to `Content-Security-Policy` to enforce it.
-- Run `npm audit` before launch and keep Dependabot (configured in
-  `.github/dependabot.yml`) enabled; the production dependency surface is
-  react / react-dom / scheduler plus maplibre-gl.
+Visit lengths and ticket prices are typical estimates, and the app labels them as such.
 
-## Exports
+## Status and limits
 
-Google Maps is the only route export (named places + addresses, full loop).
-Apple Maps / Waze were evaluated and rejected: neither can carry a walking/cycling
-multi-stop loop (verified on-device, iOS 26).
+This is an MVP:
+
+- The public routing servers are rate-limited and have no uptime guarantee.
+- Place data is curated by hand and can go out of date.
+- The back-by-time promise has been checked in testing, not yet on many real rides.
+
+## Contributing
+
+Issues and suggestions are welcome, especially corrections to places or loops in a city you know. Open an issue before starting a large change. Pull requests must pass CI and get a review before they can be merged into `main`.
+
+## License
+
+No license has been chosen yet, so all rights are reserved. Please ask before reusing the code.

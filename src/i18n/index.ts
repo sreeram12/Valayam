@@ -34,11 +34,6 @@ export function paceLabel(lang: LocaleCode, key: PaceId): string {
   return (dictionary[key] ?? PACE_I18N.en[key])[0];
 }
 
-export function paceShortLabel(lang: LocaleCode, key: PaceId): string {
-  const dictionary = PACE_I18N[lang] ?? PACE_I18N.en;
-  return (dictionary[key] ?? PACE_I18N.en[key])[1];
-}
-
 export { CAT_I18N, I18N, MODE_I18N, PACE_I18N };
 
 /** Fill `{name}` placeholders in a translated string. */

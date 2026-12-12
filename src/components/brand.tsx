@@ -6,37 +6,12 @@ import type { CategoryId } from '../types';
  * the "Around the block" mark, the interest icons, and the spot
  * illustrations for empty, loading and error states.
  *
- * The mark's geometry matches scripts/make-icons.py (Android icon, favicon):
+ * The mark's geometry matches the favicon (public/favicon.svg):
  * a 3x3 grid of city blocks, a loop around the centre one, and a coral start
  * dot where the loop begins and ends.
  */
 
 const BLOCKS = [10, 46, 82].flatMap((x) => [10, 46, 82].map((y) => [x, y] as const));
-
-/** The mark alone, in a 120-unit box. `tone` picks colours for light UI or the gradient hero. */
-export function BrandMark({ size = 32, tone = 'ui' }: { size?: number; tone?: 'ui' | 'onHero' }) {
-  const fg = tone === 'onHero' ? 'var(--color-hero-ink)' : 'var(--color-accent)';
-  const hole = tone === 'onHero' ? 'none' : 'var(--color-surface)';
-  return (
-    <svg width={size} height={size} viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-      {BLOCKS.map(([x, y]) => (
-        <rect
-          key={`${x}-${y}`}
-          x={x}
-          y={y}
-          width="28"
-          height="28"
-          rx="7"
-          fill={fg}
-          fillOpacity={x === 46 && y === 46 ? 0.45 : 0.24}
-        />
-      ))}
-      <rect x="40" y="40" width="40" height="40" rx="13" fill="none" stroke={fg} strokeWidth="8" />
-      {hole !== 'none' ? <circle cx="40" cy="80" r="12" fill={hole} /> : null}
-      <circle cx="40" cy="80" r="8.5" fill="var(--color-sun)" />
-    </svg>
-  );
-}
 
 /** The app-icon badge: the mark in white on the Lagoon gradient. Same art as the favicon. */
 export function BrandBadge({ size = 32 }: { size?: number }) {
@@ -67,16 +42,6 @@ export function BrandBadge({ size = 32 }: { size?: number }) {
         <circle cx="40" cy="80" r="8.5" fill="#FF7A59" />
       </g>
     </svg>
-  );
-}
-
-/** Badge plus the name, for headers. The name is real text, so it reads and translates. */
-export function BrandLockup({ size = 28 }: { size?: number }) {
-  return (
-    <span className="brand-lockup">
-      <BrandBadge size={size} />
-      <span className="brand-name">Valayam</span>
-    </span>
   );
 }
 

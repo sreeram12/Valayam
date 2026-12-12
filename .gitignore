@@ -5,3 +5,11 @@ dist
 .env.*
 !.env.example
 public/maplibre/
+
+# Signing keys and local machine settings: never commit
+*.jks
+*.keystore
+keystore.properties
+local.properties
+*.pem
+*.p12
