@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { fmtDist } from '../engine/format';
 import { fill } from '../i18n';
 import { usePlan } from '../state/PlanContext';
@@ -5,7 +6,8 @@ import { ArrowRightIcon, LocateIcon } from './icons';
 import InterestsChecklist from './InterestsChecklist';
 import ModeChips from './ModeChips';
 import StartBar from './StartBar';
-import { reachKm } from './mapShared';
+import { MAP_COVER_EVENT, reachKm } from './mapShared';
+import { useSheetDrag } from './useSheetDrag';
 import { LocationState } from './StateCard';
 import TimeChips from './TimeChips';
 import WeatherChip, { useWeatherText } from './WeatherChip';
@@ -20,6 +22,12 @@ export default function PlanScreen() {
   const plan = usePlan();
   const { state, t } = plan;
   const weatherText = useWeatherText();
+  // Phone: drag the handle down to dock the sheet (just "Find loops" stays) and see the map.
+  const [collapsed, setCollapsed] = useState(false);
+  const handleProps = useSheetDrag(collapsed, setCollapsed);
+  useEffect(() => {
+    window.dispatchEvent(new Event(MAP_COVER_EVENT));
+  }, [collapsed]);
   const findLoops = () => {
     plan.applyPlanPatch({ banned: {}, extra: 0, planned: true, describeNote: '', pendingCapNote: '' });
     plan.showResults();
@@ -28,7 +36,7 @@ export default function PlanScreen() {
     <>
       <StartBar />
       <WeatherChip />
-      <section className={`v2-sheet plan-sheet ${styles.modRoot}`} id="planSheet" aria-label={t('planTab')} data-map-cover>
+      <section className={`v2-sheet plan-sheet${collapsed ? ' collapsed' : ''} ${styles.modRoot}`} id="planSheet" aria-label={t('planTab')} data-map-cover>
         <div className="plan-float">
           {/* Desktop only: weather joins the reach on one quiet line. */}
           <span className="plan-weather" aria-hidden="true">
@@ -49,10 +57,17 @@ export default function PlanScreen() {
             <LocateIcon size={22} />
           </button>
         </div>
-        <div className="v2-handle" aria-hidden="true">
+        <button
+          type="button"
+          className="v2-handle sheet-grab"
+          aria-expanded={!collapsed}
+          aria-controls="planBody"
+          aria-label={collapsed ? t('v2ShowList') : t('v2ShowMap')}
+          {...handleProps}
+        >
           <span />
-        </div>
-        <div className="v2-scroll plan-body">
+        </button>
+        <div className="v2-scroll plan-body" id="planBody">
           <LocationState />
           <h3 className="plan-h">{t('mode')}</h3>
           <ModeChips />

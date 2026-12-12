@@ -4,6 +4,7 @@ import { usePlan } from '../state/PlanContext';
 import type { LocaleCode, TopoPreference, UnitSystem } from '../types';
 import styles from './SettingsModal.module.css';
 import Dialog from './Dialog';
+import DialogHandle from './DialogHandle';
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon, PlusIcon, SparkIcon } from './icons';
 
 const TOPO_ORDER: TopoPreference[] = ['flat', 'balanced', 'hills'];
@@ -30,6 +31,7 @@ export default function SettingsModal() {
 
   return (
     <Dialog id="settingsSheet" labelledBy="settingsTitle" className={styles.modRoot} onClose={close}>
+      <DialogHandle onClose={close} />
       <div className="set-head">
         <h2 id="settingsTitle">{t('settings')}</h2>
         <button type="button" className="set-close" aria-label={t('done')} onClick={close}>

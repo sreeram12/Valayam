@@ -7,6 +7,10 @@
   :global(.reach-chip){padding:6px 10px;border-radius:999px;background:var(--color-surface);font-size:12px;font-weight:700;color:var(--color-accent);box-shadow:0 1px 4px rgba(28,36,32,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
   :global(.plan-float) :global(#locBtn)[aria-pressed="true"]{background:var(--color-accent);color:var(--color-on-accent)}
   :global(.plan-weather),:global(.plan-h){display:none}
+  /* Docked (phone): only the handle and "Find loops" stay; the map gets the rest. */
+  @media(max-width:1023.98px){
+    :global(.plan-sheet):global(.collapsed) :global(.plan-body){display:none}
+  }
   @media(min-width:1024px){
     /* Sidebar Plan: one quiet info line, headed sections, wrapping chips,
        and "Find loops" right after the content rather than pinned. */

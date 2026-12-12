@@ -33,6 +33,14 @@
   :global(.v2-sheet){background:var(--color-bg);color:var(--color-ink);display:flex;flex-direction:column;min-height:0}
   :global(.v2-handle){display:flex;justify-content:center;padding:10px 0 6px;flex:none}
   :global(.v2-handle) span{width:36px;height:4px;border-radius:999px;background:var(--color-btn-line)}
+  /* A real grab bar: full width, finger-sized, and the page doesn't scroll while dragging it. */
+  :global(.sheet-grab),:global(.details-handle){width:100%;min-height:32px;border:0;background:transparent;cursor:grab;touch-action:none;align-items:center}
+  :global(.sheet-grab):focus-visible,:global(.details-handle):focus-visible{outline:2px solid var(--color-accent);outline-offset:-4px;border-radius:12px}
+  /* Pop-up sheets: the grab bar only where they sit at the bottom (phones). */
+  :global(.dialog-grab){min-height:28px;margin-bottom:-4px}
+  @media(min-width:640px){:global(.dialog-grab){display:none}}
+  :global(.sheet-overlay) :global(.sheet){transition:transform .25s cubic-bezier(.32,.72,.28,1)}
+  :global(.stage) :global(.v2-sheet){transition:top .25s cubic-bezier(.32,.72,.28,1),transform .25s cubic-bezier(.32,.72,.28,1)}
   :global(.v2-card){display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:20px;background:var(--color-surface);border:1px solid var(--color-line)}
   :global(.v2-card) h2{margin:0;font-size:19px;line-height:1.25;font-weight:800}
   :global(.v2-card) p{margin:0;font-size:15px;line-height:1.45;color:var(--color-muted)}

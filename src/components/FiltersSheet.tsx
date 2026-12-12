@@ -1,6 +1,7 @@
 import { usePlan } from '../state/PlanContext';
 import DescribeBox from './DescribeBox';
 import Dialog from './Dialog';
+import DialogHandle from './DialogHandle';
 import InterestsChecklist from './InterestsChecklist';
 import PacePaidControls from './PacePaidControls';
 import styles from './FiltersSheet.module.css';
@@ -13,9 +14,7 @@ export default function FiltersSheet() {
   const close = () => plan.setFiltersOpen(false);
   return (
     <Dialog id="filtersSheet" labelledBy="filtersTitle" className={`v2-dialog ${styles.modRoot}`} onClose={close}>
-      <div className="v2-handle" aria-hidden="true">
-        <span />
-      </div>
+      <DialogHandle onClose={close} />
       <div className="dialog-head">
         <h2 id="filtersTitle">{t('v2Filters')}</h2>
         <button

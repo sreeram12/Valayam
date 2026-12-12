@@ -4,6 +4,7 @@ import { fill } from '../i18n';
 import { usePlan } from '../state/PlanContext';
 import type { CityId } from '../types';
 import Dialog from './Dialog';
+import DialogHandle from './DialogHandle';
 import { CheckIcon, LocateIcon } from './icons';
 import styles from './StartPicker.module.css';
 
@@ -40,9 +41,7 @@ export default function StartPicker() {
   const gpsOn = !!state.customStart && !state.customStartId;
   return (
     <Dialog id="startPicker" labelledBy="startPickerTitle" className={`v2-dialog ${styles.modRoot}`} onClose={close}>
-      <div className="v2-handle" aria-hidden="true">
-        <span />
-      </div>
+      <DialogHandle onClose={close} />
       <div className="dialog-head">
         <h2 id="startPickerTitle">{t('v2ChooseStart')}</h2>
         <button type="button" className="dialog-text-btn" onClick={close}>

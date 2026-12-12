@@ -23,6 +23,7 @@ import {
 import { startLoop } from './loopActions';
 import { MAP_COVER_EVENT } from './mapShared';
 import styles from './Details.module.css';
+import { useSheetDrag } from './useSheetDrag';
 
 
 function legText(plan: Plan, mins: number): string {
@@ -151,6 +152,7 @@ export default function Details() {
   const { state, route, t, notice } = plan;
   const [openStops, setOpenStops] = useState<Set<string>>(new Set());
   const [collapsed, setCollapsed] = useState(false);
+  const handleProps = useSheetDrag(collapsed, setCollapsed);
   const t0 = startMinutes(state.startTime);
   const backBy = backByMins(state, route);
   const times = stopTimes(route, t0, state.extra);
@@ -225,7 +227,7 @@ export default function Details() {
           aria-expanded={!collapsed}
           aria-controls="detailsBody"
           aria-label={collapsed ? t('v2ShowList') : t('v2ShowMap')}
-          onClick={() => setCollapsed((value) => !value)}
+          {...handleProps}
         >
           <span />
         </button>
