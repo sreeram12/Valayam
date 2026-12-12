@@ -383,7 +383,7 @@ export default function Details() {
         </div>
         <div className="v2-footer details-footer">
           <a
-            className="v2-ib details-maps"
+            className="v2-btn v2-sec details-maps"
             id="gmapsLink"
             href={mapsUrl(plan)}
             target="_blank"
@@ -392,7 +392,8 @@ export default function Details() {
             title={t('gmaps')}
             onClick={() => trackUsage('google-maps')}
           >
-            <MapIcon size={22} />
+            <MapIcon size={20} />
+            <span>{t('v2MapsShort')}</span>
           </a>
           <button
             type="button"

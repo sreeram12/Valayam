@@ -129,6 +129,7 @@ describe('App flow (jsdom)', () => {
     const timeline = container.querySelector('#timeline');
     expect(timeline?.querySelectorAll('.tl-stop').length).toBeGreaterThanOrEqual(3);
     expect(container.querySelector('#gmapsLink')?.getAttribute('href')).toContain('google.com/maps/dir');
+    expect(container.querySelector('#gmapsLink')?.textContent).toBe('Google Maps'); // a visible label, not just an icon
 
     await click(container.querySelector('#startRouteBtn'));
     expect(container.querySelector('#onRoutePanel')).not.toBeNull();
