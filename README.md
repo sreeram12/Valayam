@@ -72,7 +72,6 @@ src/
   engine/       planner, routing, elevation, weather, hours, formatting
   i18n/         translations and t() helpers
   map/          MapLibre setup
-  native/       location and platform helpers
   state/        plan store, live data, storage, usage counts
   styles/       global CSS variables and base rules
 tests/          Vitest suite; fixtures/ holds the original engine for parity tests
@@ -97,14 +96,6 @@ scripts/        build helpers (MapLibre worker copy, bundle check)
 - Elevation: [Mapzen Terrarium tiles](https://registry.opendata.aws/terrain-tiles/) on AWS Open Data (USGS 3DEP, SRTM and others)
 
 Visit lengths and ticket prices are typical estimates, and the app labels them as such.
-
-## Status and limits
-
-This is an MVP:
-
-- The public routing servers are rate-limited and have no uptime guarantee.
-- Place data is curated by hand and can go out of date.
-- The back-by-time promise has been checked in testing, not yet on many real rides.
 
 ## Contributing
 

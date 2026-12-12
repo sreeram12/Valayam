@@ -3,7 +3,7 @@ import { CITIES } from '../data/cities';
 import { fmtDist } from '../engine/format';
 import { haversine, nearestCityTo } from '../engine/geo';
 import { webglSupported } from '../map/config';
-import { getCurrentLocation, locationErrorKey } from '../native/location';
+import { getCurrentLocation, locationErrorKey } from '../state/location';
 import { usePlan } from '../state/PlanContext';
 import type { PersonalStart } from '../types';
 import styles from './PersonalStarts.module.css';

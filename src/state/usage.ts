@@ -7,8 +7,7 @@ import { inject, pageview } from '@vercel/analytics';
  * as a view of `/event/<name>`; the dashboard's Pages list shows how many
  * times (and how many visitors) did each one.
  *
- * Only runs on the deployed website: not in development, tests or the
- * Android app (which has no Vercel analytics endpoint).
+ * Only runs on the deployed website, not in development or tests.
  */
 let enabled = false;
 const sentOnce = new Set<string>();

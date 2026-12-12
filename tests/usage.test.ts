@@ -15,10 +15,10 @@ describe('anonymous usage counts', () => {
     pageview.mockClear();
   });
 
-  it('stays off in development, tests and the Android app (localhost)', async () => {
+  it('stays off in development and tests (localhost)', async () => {
     const usage = await freshUsage();
     usage.initUsage({ protocol: 'http:', hostname: 'localhost' });
-    usage.initUsage({ protocol: 'https:', hostname: 'localhost' }); // Capacitor's WebView
+    usage.initUsage({ protocol: 'https:', hostname: 'localhost' });
     usage.trackUsage('find-loops');
     expect(inject).not.toHaveBeenCalled();
     expect(pageview).not.toHaveBeenCalled();

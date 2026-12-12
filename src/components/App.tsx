@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { backByMins, fmtClock, fmtDur } from '../engine/format';
 import { DESKTOP_QUERY, isDesktopLayout } from '../layout';
-import { useBackButton } from '../native/useBackButton';
 import { usePlan, type Screen } from '../state/PlanContext';
 import { readStored, STORAGE_KEYS, writeStored } from '../state/storage';
 import { useLocationPermission } from '../state/useLocationPermission';
@@ -75,7 +74,6 @@ function ScreenContent({ screen, onRoute }: { screen: Screen; onRoute: boolean }
 export default function App() {
   const plan = usePlan();
   const { state, route, t, screen, onRoute, welcomeSeen } = plan;
-  useBackButton(plan);
   const isDesktop = useIsDesktop();
   const [sideCollapsed, setSideCollapsed] = useState(false);
   // Desktop sidebar width: null = stylesheet default (400px, 440px on

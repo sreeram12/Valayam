@@ -2,7 +2,6 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './components/App';
 import ErrorBoundary from './components/ErrorBoundary';
-import { initNativeShell } from './native/shell';
 import { PlanProvider } from './state/PlanContext';
 import { initUsage } from './state/usage';
 import './styles/global.css';
@@ -10,7 +9,6 @@ import './styles/global.css';
 const rootElement = document.getElementById('root');
 if (!rootElement) throw new Error('Missing #root element');
 
-initNativeShell();
 initUsage();
 
 function AppCrashed() {

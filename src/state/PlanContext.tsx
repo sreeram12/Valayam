@@ -6,7 +6,7 @@ import { nearestCityTo, nearestKnownElev } from '../engine/geo';
 import type { GenerateOptions } from '../engine/planner';
 import { coarseCountryFromCoords, tempUnitForCountry, unitForCountry } from '../engine/units';
 import { categoryLabel, modeLabel, paceLabel, translate } from '../i18n';
-import { getCurrentLocation, locationErrorKey } from '../native/location';
+import { getCurrentLocation, locationErrorKey } from './location';
 import type {
   CityId,
   FocusRequest,
