@@ -72,7 +72,7 @@ src/
   engine/       planner, routing, elevation, weather, hours, formatting
   i18n/         translations and t() helpers
   map/          MapLibre setup
-  native/       Capacitor bridge for the Android app (does nothing on the web)
+  native/       location and platform helpers
   state/        plan store, live data, storage, usage counts
   styles/       global CSS variables and base rules
 tests/          Vitest suite; fixtures/ holds the original engine for parity tests
@@ -80,16 +80,6 @@ scripts/        build helpers (MapLibre worker copy, bundle check)
 ```
 
 **A note on CSS Modules:** every component must use its module's `styles.modRoot`, or the bundler drops that module's CSS. `npm run build` fails if one goes missing.
-
-## Android app (archived)
-
-A Capacitor Android app was built and parked. Its code is kept at the tag `archive/android-capacitor`:
-
-```bash
-git switch -c android-capacitor archive/android-capacitor
-```
-
-The web code on `main` still includes the small native bridge in `src/native/`, so the app can be brought back up to date.
 
 ## Privacy
 
