@@ -122,4 +122,4 @@ Issues and suggestions are welcome, especially corrections to places or loops in
 
 ## License
 
-No license has been chosen yet, so all rights are reserved. Please ask before reusing the code.
+[MIT](LICENSE) © 2026 sreeram12. The license covers this code only; map data, tiles, routing, weather and elevation data stay under their providers' own terms (see Data and credits).
