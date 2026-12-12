@@ -16,6 +16,14 @@
   :global(.loop-meta){font-size:14px;color:var(--color-muted)}
   :global(.loop-back){display:flex;align-items:center;gap:6px;font-size:14px}
   :global(.loop-back) svg{color:var(--color-accent);flex:none}
+  :global(.loop-climb){display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:600;color:var(--color-ink,inherit)}
+  :global(.loop-climb) svg{flex:none;color:var(--color-muted)}
+  :global(.loop-climb) :global(.climb-sep){color:var(--color-muted);font-weight:400}
+  :global(.hill-tag){display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:20px}
+  :global(.hill-flat){background:color-mix(in srgb,var(--color-accent) 16%,transparent);color:var(--color-accent)}
+  :global(.hill-gentle){background:color-mix(in srgb,#3B82F6 16%,transparent);color:#2F6FD6}
+  :global(.hill-hilly){background:color-mix(in srgb,#E08A00 18%,transparent);color:#A86400}
+  :global(.hill-steep){background:color-mix(in srgb,var(--color-start) 18%,transparent);color:var(--color-start)}
   :global(.loop-stops){font-size:14px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   :global(.loop-actions){display:flex;gap:8px;margin-top:2px}
   :global(.loop-details){flex:1;min-height:48px}

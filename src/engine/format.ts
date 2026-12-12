@@ -33,6 +33,31 @@ export function fmtDist(state: PlanState, kmValue: number): string {
   return `${kmValue.toFixed(1)} km`;
 }
 
+/** Elevation (metres in) as ft or m, rounded the way hiking apps show it. */
+export function fmtElev(state: PlanState, metres: number): string {
+  if (state.unit === 'mi') return `${Math.round((metres * 3.28084) / 10) * 10} ft`;
+  return `${Math.round(metres)} m`;
+}
+
+/** Steepest grade as hiking apps show it: whole numbers, "<1" for barely sloped. */
+export function fmtGrade(maxGrade: number): string {
+  return maxGrade < 1 ? '<1' : String(Math.round(maxGrade));
+}
+
+/** A weather label without the data-source tag ("Clear — live" → "Clear"). */
+export function plainWeatherLabel(label: string): string {
+  return label.replace(/\s+—\s+live$/i, '');
+}
+
+/** How hilly a loop feels, from its steepest stretch (% grade). */
+export type HillLevel = 'flat' | 'gentle' | 'hilly' | 'steep';
+export function hillLevel(maxGrade: number): HillLevel {
+  if (maxGrade < 3) return 'flat';
+  if (maxGrade < 6) return 'gentle';
+  if (maxGrade < 10) return 'hilly';
+  return 'steep';
+}
+
 export function fmtDistAlt(state: PlanState, kmValue: number): string {
   if (state.unit === 'mi') return `${kmValue.toFixed(1)} km`;
   return `${(kmValue * KM_TO_MI).toFixed(1)} mi`;

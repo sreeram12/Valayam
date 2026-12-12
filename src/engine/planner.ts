@@ -390,29 +390,6 @@ export function scenicRideAlternate(state: PlanState): ScenicRideAlternate | nul
 
 export { MODES };
 
-/**
- * How far from the start a loop can actually go, in km: the farthest of the
- * city's places that fits an out-and-back (both legs at street distance plus
- * the shortest stay the pace allows) inside the time budget. Loops only ever
- * visit these places, so the reach ring shows where loops can go rather than
- * how far the mode could travel. Falls back to a small radius when nothing fits.
- */
-export function loopReachKm(state: PlanState): number {
-  const city = CITIES[state.city];
-  const start = currentStart(state);
-  const budget = state.minutes - state.extra;
-  let farthest = 0;
-  for (const place of city?.pois ?? []) {
-    if (state.banned[place.name] || place.visitKind === 'scenic-ride') continue;
-    const there = legInfo(state, start, place, state.mode).mins;
-    const back = legInfo(state, place, start, state.mode).mins;
-    if (!planStopDwell(place, state.pace, state.paidPref, budget - there - back)) continue;
-    farthest = Math.max(farthest, legInfo(state, start, place, state.mode).dist);
-  }
-  // A little padding so the outermost markers sit inside the ring, not on it.
-  return farthest > 0 ? farthest * 1.08 + 0.2 : 0.8;
-}
-
 /** Compass bearing from a to b, in degrees. */
 function bearing(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const toRad = Math.PI / 180;

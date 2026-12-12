@@ -98,6 +98,23 @@ export default function App() {
     requestMyLocation();
   }, [permission, requestMyLocation, welcomeSeen]);
 
+  // Desktop shortcut: Esc steps back Details → Results → Plan when no
+  // dialog or menu is open (those close on Esc themselves).
+  const { showPlanView, showResults } = plan;
+  useEffect(() => {
+    if (!isDesktop) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || onRoute.active) return;
+      if (document.querySelector('[role="dialog"][aria-modal="true"], #langMenu')) return;
+      const target = event.target;
+      if (target instanceof Element && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      if (screen === 'details') showResults();
+      else if (screen === 'results') showPlanView();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [isDesktop, screen, onRoute.active, showPlanView, showResults]);
+
   // Each screen starts at the top of the sidebar.
   const deskScrollRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
@@ -134,9 +151,18 @@ export default function App() {
         style={sideWidth != null && !sideCollapsed ? { width: sideWidth } : undefined}
       >
         <div className="desk-chrome">
-          <span className="desk-brand" title="Valayam">
+          <button
+            type="button"
+            className="desk-brand"
+            id="homeBtn"
+            aria-label={t('v2Home')}
+            title={t('v2Home')}
+            onClick={() => {
+              if (!onRoute.active) plan.showPlanView();
+            }}
+          >
             <BrandBadge size={30} />
-          </span>
+          </button>
           {onRoute.active ? (
             <span className="desk-onroute">{t('onRoute')}</span>
           ) : (

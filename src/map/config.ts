@@ -19,8 +19,13 @@ export const MAPLIBRE_WORKER_URL = '/maplibre/maplibre-gl-worker.mjs';
 
 export function webglSupported(): boolean {
   try {
+    if (!window.WebGLRenderingContext) return false;
     const canvas = document.createElement('canvas');
-    return !!(window.WebGLRenderingContext && (canvas.getContext('webgl2') || canvas.getContext('webgl')));
+    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    // Hand the test context straight back: phones allow only a few live
+    // WebGL contexts, and the real maps need them.
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return !!gl;
   } catch {
     return false;
   }

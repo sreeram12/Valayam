@@ -7,7 +7,7 @@ import { usePlan } from '../state/PlanContext';
 import { useAltRouteGeometry } from '../state/useLiveData';
 import { readStored, STORAGE_KEYS, writeStored } from '../state/storage';
 import type { PlannedRoute } from '../types';
-import { MAP_COVER_EVENT, reachKm } from './mapShared';
+import { MAP_COVER_EVENT } from './mapShared';
 import styles from './MapView.module.css';
 import { isDesktopLayout } from '../layout';
 
@@ -26,6 +26,9 @@ function sketchCoords(route: PlannedRoute): [number, number][] {
   const points = [route.start, ...route.stops, ...(route.returnVia ? [route.returnVia] : []), route.start];
   return points.map((point) => [point.lng, point.lat]);
 }
+
+/** Plan frames this far around the start (km), whatever the time picked. */
+const PLAN_FRAME_KM = 1.6;
 
 /** A circle polygon (64 points) of `radiusKm` around a point: the area the Plan map frames. */
 function circlePolygon(lng: number, lat: number, radiusKm: number): Feature<Polygon> {
@@ -114,9 +117,11 @@ export default function MapView() {
   const viewModeRef = useRef(viewMode);
   viewModeRef.current = viewMode;
   const altGeometry = useAltRouteGeometry(altRoutes, state.mode, !!state.realRouteCoords);
-  // Plan shows only the start and how far you can reach; the loop appears from Results on.
+  // Plan shows only the start; the loop appears from Results on.
   const showLoop = onRoute.active || screen !== 'plan';
-  const reach = reachKm(state);
+  // What the camera last framed: it only reframes when that changes, so
+  // picking a time on Plan never moves the map.
+  const lastFitKeyRef = useRef('');
   const lastCoordsRef = useRef<number[][] | null>(null);
   const mapRef = useRef<HTMLDivElement | null>(null);
   const mapInstanceRef = useRef<maplibregl.Map | null>(null);
@@ -227,9 +232,9 @@ export default function MapView() {
         return true;
       };
 
-      // Plan frames the map on the area a loop could reach (not drawn); it
-      // also frames the map when no loop fits.
-      const ring = circlePolygon(route.start.lng, route.start.lat, reach);
+      // Plan (and "nothing fits") frames the neighbourhood around the start,
+      // the same size whatever the time.
+      const ring = circlePolygon(route.start.lng, route.start.lat, PLAN_FRAME_KM);
 
       // The other loop options, faint grey under the selected one: on real
       // streets once routed, until then a dashed sketch straight between
@@ -323,7 +328,9 @@ export default function MapView() {
 
       const fitCoords = (showLoop && route.stops.length ? coords : ring.geometry.coordinates[0]!) as number[][];
       lastCoordsRef.current = fitCoords;
-      if (!focusRef.current) {
+      const fitKey = fitCoords.map((coord) => `${coord[0]!.toFixed(5)},${coord[1]!.toFixed(5)}`).join(';');
+      if (!focusRef.current && fitKey !== lastFitKeyRef.current) {
+        lastFitKeyRef.current = fitKey;
         const bounds = fitCoords.reduce(
           (acc, coord) => acc.extend(coord as [number, number]),
           new maplibregl.LngLatBounds(fitCoords[0] as [number, number], fitCoords[0] as [number, number]),
@@ -337,7 +344,7 @@ export default function MapView() {
     } else {
       map.once('load', applyData);
     }
-  }, [route, state.realRouteCoords, fallback, showLoop, reach, altRoutes, altGeometry]);
+  }, [route, state.realRouteCoords, fallback, showLoop, altRoutes, altGeometry]);
 
   // Dark mode changes the route colour token: repaint the line layers.
   useEffect(() => {

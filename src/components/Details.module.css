@@ -51,14 +51,19 @@
   :global(.details-linger-btns) :global(.v2-chip){min-height:40px;padding:0 14px;font-size:14px}
   :global(.details-more){border-top:1px solid var(--color-line);padding-top:6px}
   :global(.details-more) summary{cursor:pointer;font-weight:700;font-size:15px;min-height:48px;display:flex;align-items:center}
+  :global(.loop-facts){margin:0;width:100%;display:flex;flex-direction:column}
+  :global(.loop-facts) :global(.fact){padding:12px 0;border-top:1px solid var(--color-line)}
+  :global(.loop-facts) :global(.fact):first-child{border-top:0;padding-top:4px}
+  :global(.loop-facts) dt{font-size:12.5px;font-weight:600;color:var(--color-muted)}
+  :global(.loop-facts) dd{margin:3px 0 0;font-size:14.5px;font-weight:600;line-height:1.45}
+  :global(.loop-facts) :global(.fact-note){margin:4px 0 0;font-size:13px;color:var(--color-muted)}
+  :global(.loop-facts) :global(.fact.warn) dd{color:var(--color-warn,#B45309)}
+  :global(.elev-wrap){width:100%;margin-top:8px}
+  :global(.elev-svg){display:block;width:100%;height:56px}
+  :global(.elev-area){fill:var(--color-accent);opacity:.14}
+  :global(.elev-line){fill:none;stroke:var(--color-accent);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+  :global(.elev-dot){fill:var(--color-surface,#fff);stroke:var(--color-accent);stroke-width:2;vector-effect:non-scaling-stroke}
   :global(.details-more-body){display:flex;flex-direction:column;gap:10px;padding-bottom:8px;align-items:flex-start}
-  :global(.cond-card){padding:10px 0;border-top:1px solid var(--color-line);width:100%}
-  :global(.cond-card) :global(.ck){font-size:12.5px;color:var(--color-muted)}
-  :global(.cond-card) :global(.cv){font-weight:600;font-size:14px;margin-top:3px}
-  :global(.cond-card) :global(.cd){font-size:12.5px;color:var(--color-muted);line-height:1.5;margin-top:3px}
-  :global(.elev-wrap){width:100%}
-  :global(.elev-wrap) h4{margin:0 0 6px;font-size:13px;font-weight:600}
-  :global(.elev-wrap) p{margin:6px 0 0;font-size:12.5px;color:var(--color-muted)}
   :global(.details-small){margin:0;font-size:12.5px;color:var(--color-muted);line-height:1.55}
   :global(.details-footer){display:flex;gap:12px}
   :global(.details-maps){box-shadow:none;border:1px solid var(--color-btn-line);width:52px;height:52px}

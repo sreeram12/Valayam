@@ -2,8 +2,6 @@ import { CATS, CITIES, MODES } from '../../data/cities';
 import { catFit, FAR_HINTS, fillerCats } from '../../engine/categories';
 import { backByMins, fmtClock, fmtCost, fmtDist, fmtDur, startMinutes } from '../../engine/format';
 import { hoursWarning, isLateStart, stopTimes, type StopTime } from '../../engine/hours';
-import { formatTemp } from '../../engine/units';
-import { weatherSpeedFactor } from '../../engine/weather';
 import { fill } from '../../i18n';
 import type { Plan } from '../../state/PlanContext';
 import type { PlannedRoute } from '../../types';
@@ -117,42 +115,27 @@ export function itineraryText(plan: Plan): string {
 }
 
 /**
- * "Some interests are thin here" explanation: for each chosen interest with
- * fewer than three places in the city, say what the loop did about it.
+ * Why a chosen interest is missing from this loop. Only ever about this loop
+ * (its time and where it starts), never a claim about the city: the dataset
+ * holds a handful of places per interest, not everything a city has. Says
+ * nothing when the loop already includes a stop for every chosen interest.
  */
 export function interestCaveatText(plan: Plan): string {
   const { state, route } = plan;
   if (!state.interests.length || !route.stops.length) return '';
-  const city = CITIES[state.city];
   const sentences: string[] = [];
   state.interests.forEach((key) => {
-    const fit = catFit(state.city, key);
-    if (fit.level === 'plenty') return;
-    const label = plan.catLabel(key);
-    const included = route.stops.filter((stop) => (stop.cats || []).includes(key));
+    if (route.stops.some((stop) => (stop.cats || []).includes(key))) return;
+    const label = plan.catLabel(key).toLowerCase();
     const fillers = fillerCats(route, key).map((category) => plan.catLabel(category).toLowerCase());
-    const fillerTxt = fillers.join(' and ');
-    if (fit.level === 'none') {
-      const hint = (FAR_HINTS[state.city] || {})[key];
-      sentences.push(
-        `There's no ${label.toLowerCase()} stop in ${city.name} within loop range${hint ? ` (${hint})` : ''}${
-          fillerTxt ? `, so this loop leans on ${fillerTxt} instead.` : ", so this loop keeps to what's nearby instead."
-        }`,
-      );
-    } else if (included.length) {
-      const names = included.map((stop) => stop.name);
-      const nameTxt = names.length <= 2 ? names.join(' and ') : `${names.slice(0, 2).join(', ')} and ${names.length - 2} more`;
-      sentences.push(
-        `${label} is limited in ${city.name} — included ${nameTxt}${fillerTxt ? ` and filled the rest with ${fillerTxt}.` : '.'}`,
-      );
-    } else {
-      const genuine = city.pois.filter((stop) => (stop.cats || []).includes(key)).map((stop) => stop.name);
-      sentences.push(
-        `${label} is limited in ${city.name} — ${genuine.join(' and ')} ${genuine.length > 1 ? 'are' : 'is'} here, but didn't fit this loop's time${
-          fillerTxt ? `, so it leans on ${fillerTxt} instead.` : '.'
-        }`,
-      );
-    }
+    const instead = fillers.length ? `, so it focuses on ${fillers.join(' and ')} instead` : '';
+    const hint = (FAR_HINTS[state.city] || {})[key];
+    const fit = catFit(state.city, key);
+    sentences.push(
+      fit.level === 'none'
+        ? `No ${label} stop is within reach of this loop${hint ? ` (${hint})` : ''}${instead}.`
+        : `No ${label} stop fit this loop's time${instead}. A longer loop may include one.`,
+    );
   });
   return sentences.join(' ');
 }
@@ -182,41 +165,3 @@ export function hoursNoticeText(route: PlannedRoute, t0: number, times: StopTime
   );
 }
 
-export interface ConditionCard {
-  k: string;
-  v: string;
-  d: string;
-  warn: boolean;
-}
-
-/** Weather / topography / closures cards in Route details. */
-export function conditionCards(plan: Plan): ConditionCard[] {
-  const { state, route } = plan;
-  const weather = route.weather;
-  const blockedCount = Object.keys(state.blocked).filter((key) => state.blocked[key]).length;
-  const weatherWarn = weather.cond === 'rain' || weather.cond === 'wind' || weather.cond === 'storm';
-  return [
-    {
-      k: `Weather · ${weather.source}`,
-      v: `${weather.label}${weather.temp != null ? ` · ${formatTemp(weather.temp, state.tempUnit)} · wind ${state.unit === 'mi' ? `${Math.round((weather.windKmh ?? 0) * 0.621371)} mph` : `${Math.round(weather.windKmh ?? 0)} km/h`}` : ''}`,
-      d: weatherWarn
-        ? `Rain/wind applied: exposed viewpoint & waterfront stops penalised, sheltered stops favoured, travel slowed (${Math.round(weatherSpeedFactor(state, state.mode) * 100)}% speed).`
-        : 'No weather penalty applied to this loop.',
-      warn: weatherWarn,
-    },
-    {
-      k: 'Topography · Modelled elevations',
-      v: `+${route.elevGain} m gain · max grade ${route.maxGrade.toFixed(1)}%`,
-      d: `${state.topo === 'flat' ? 'Prefer flat: steep legs heavily penalised.' : state.topo === 'hills' ? 'Hills fine: steep penalty reduced.' : 'Balanced hill penalty.'} Uphill costs most on bike/scooter/walk, least on e-bike (${MODES[state.mode].label}).${state.city === 'sf' ? ' SF hills are the big factor here.' : ''}`,
-      warn: route.maxGrade >= 7,
-    },
-    {
-      k: 'Road closures · Not checked live',
-      v: blockedCount ? `${blockedCount} closed leg${blockedCount === 1 ? '' : 's'} avoided` : 'No closures known on this loop',
-      d: blockedCount
-        ? 'Closed legs get a detour (about +42% on that leg + 4 min), or the stop is dropped if it no longer fits. Clear them from the stop\'s Details.'
-        : "Live road-closure data isn't available yet. If you find a street closed, open that stop's Details and tap \"Road closed?\" to re-route.",
-      warn: blockedCount > 0,
-    },
-  ];
-}

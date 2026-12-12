@@ -12,6 +12,7 @@ import RoutePill from './RoutePill';
 import { LoadingCard, StateCard } from './StateCard';
 import { SpotNothingFits } from './brand';
 import { TIMES } from './TimeChips';
+import ClimbLine from './itinerary/ClimbLine';
 import styles from './Results.module.css';
 
 /** The skeleton shows at least this long, so "Finding loops" reads as a step rather than a flash. */
@@ -231,6 +232,7 @@ export default function Results() {
                         {t('backBy')} <strong>{backBy}</strong>
                       </span>
                     </div>
+                    <ClimbLine route={optionRoute} />
                     <div className="loop-stops">{optionRoute.stops.map((stop) => stop.name).join(' → ')}</div>
                     <div className="loop-actions">
                       <button

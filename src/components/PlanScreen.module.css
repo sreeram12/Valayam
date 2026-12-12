@@ -4,7 +4,7 @@
   :global(.plan-footer){flex:none;padding:12px 20px calc(16px + env(safe-area-inset-bottom,0px))}
   :global(.plan-float){position:absolute;left:16px;right:16px;top:-64px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
   :global(.plan-float)>*{pointer-events:auto}
-  :global(.reach-chip){padding:6px 10px;border-radius:999px;background:var(--color-surface);font-size:12px;font-weight:700;color:var(--color-accent);box-shadow:0 1px 4px rgba(28,36,32,.15);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  :global(.plan-float) :global(#locBtn){margin-left:auto}
   :global(.plan-float) :global(#locBtn)[aria-pressed="true"]{background:var(--color-accent);color:var(--color-on-accent)}
   :global(.plan-weather),:global(.plan-h){display:none}
   /* Docked (phone): only the handle and "Find loops" stay; the map gets the rest. */
@@ -16,8 +16,7 @@
        and "Find loops" right after the content rather than pinned. */
     :global(.plan-float){position:static;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:8px;row-gap:2px;padding:2px 12px 0 20px;pointer-events:auto}
     :global(.plan-weather){display:block;grid-column:1;font-size:13px;font-weight:600;color:var(--color-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    :global(.plan-float) :global(.reach-chip){grid-column:1;padding:0;background:none;box-shadow:none;font-size:13px}
-    :global(.plan-float) :global(#locBtn){grid-column:2;grid-row:1 / span 2}
+    :global(.plan-float) :global(#locBtn){grid-column:2;grid-row:1}
     :global(.plan-float) :global(.v2-ib){width:40px;height:40px;min-height:40px;box-shadow:none;background:transparent;color:var(--color-muted)}
     :global(.plan-float) :global(.v2-ib):hover{background:var(--color-seg);color:var(--color-ink)}
     :global(.plan-h){display:block;margin:6px 0 -4px;font-size:15px;font-weight:700;color:var(--color-ink)}

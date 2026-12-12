@@ -176,3 +176,91 @@ describe('App flow (jsdom)', () => {
     expect(container.querySelector('#planSheet')).toBeNull();
   });
 });
+
+describe('shortcuts', () => {
+  it('desktop: the logo goes home to Plan, and Esc steps back a screen', async () => {
+    useLayout('desktop');
+    const container = await renderApp();
+    const tab = (name: 'plan' | 'results' | 'details') => container.querySelector<HTMLButtonElement>(`[data-desk-tab="${name}"]`)!;
+    await click(tab('details'));
+    await waitForLoops();
+    expect(container.querySelector('#deskScroll #timeline')).not.toBeNull();
+
+    await click(container.querySelector('#homeBtn'));
+    expect(tab('plan').getAttribute('aria-pressed')).toBe('true');
+
+    await click(tab('details'));
+    const esc = () => act(async () => void document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+    await esc();
+    expect(tab('results').getAttribute('aria-pressed')).toBe('true');
+    await esc();
+    expect(tab('plan').getAttribute('aria-pressed')).toBe('true');
+  });
+});
+
+describe('loop cards and details', () => {
+  it('each loop card shows how hilly it is, the climb and the steepest stretch', async () => {
+    useLayout('phone');
+    const container = await renderApp();
+    await click(container.querySelector('#genBtn'));
+    await waitForLoops();
+    const cards = container.querySelectorAll('.loop-card');
+    expect(cards.length).toBeGreaterThanOrEqual(2);
+    cards.forEach((card) => {
+      const climb = card.querySelector('.loop-climb');
+      expect(climb).not.toBeNull();
+      expect(climb!.querySelector('.hill-tag')?.textContent).toMatch(/Flat|Gentle hills|Hilly|Steep/);
+      expect(climb!.textContent).toMatch(/\d+ (ft|m)/);
+      expect(climb!.textContent).toMatch(/steepest (<1|\d+)%/);
+      expect(climb!.getAttribute('aria-label')).toMatch(/Climb .+, steepest stretch/);
+    });
+  });
+
+  it('"More about this loop" is a few plain facts, without data-source jargon', async () => {
+    useLayout('phone');
+    const container = await renderApp();
+    await click(container.querySelector('#genBtn'));
+    await waitForLoops();
+    await click(container.querySelector('.loop-card .loop-details'));
+    const facts = container.querySelector('.details-more .loop-facts');
+    expect(facts).not.toBeNull();
+    const labels = [...facts!.querySelectorAll('dt')].map((dt) => dt.textContent);
+    expect(labels).toEqual(['Hills', 'Time', 'Weather']);
+    const text = container.querySelector('.details-more')!.textContent!;
+    for (const jargon of ['— live', 'Open-Meteo', 'FOSSGIS', 'OSRM', 'Modelled', 'penalty', 'Routing:', 'pts.']) expect(text).not.toContain(jargon);
+  });
+
+  it('a missing interest is explained by this loop, never as the city lacking it', async () => {
+    useLayout('phone');
+    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    const container = await renderApp();
+    // Only Architecture, in the shortest time: it may not fit.
+    await click(container.querySelector('#planSheet [data-int="architecture"]'));
+    await click(container.querySelector('#planSheet [data-int="nature"]'));
+    await click(container.querySelector('#planSheet [data-int="art"]'));
+    await click([...container.querySelectorAll('#timeChips button')].find((b) => b.textContent === '45 min') ?? null);
+    await click(container.querySelector('#genBtn'));
+    await waitForLoops();
+    await click(container.querySelector('.loop-card .loop-details'));
+    const note = container.querySelector('#interestCaveat')?.textContent ?? '';
+    expect(note).not.toMatch(/limited in|There's no .* in San Francisco/);
+    if (note) expect(note).toMatch(/this loop/);
+  });
+});
+
+describe('add my own starting point', () => {
+  it('opens from Settings with its street map sized to show (not 0px tall)', async () => {
+    useLayout('phone');
+    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    const container = await renderApp();
+    await click(container.querySelector('#gearBtn'));
+    await click([...container.querySelectorAll('#settingsSheet button')].find((b) => /Add my own starting point/.test(b.textContent ?? '')) ?? null);
+    expect(container.querySelector('#settingsSheet')).toBeNull();
+    expect(container.querySelector('#addStartSheet')).not.toBeNull();
+    expect(container.querySelector('#psSaveBtn')).not.toBeNull();
+    // MapLibre's CSS sets .maplibregl-map{position:relative}; the pin map
+    // must size itself explicitly or it collapses to nothing.
+    const css = (await import('node:fs')).readFileSync('src/components/PersonalStarts.module.css', 'utf8');
+    expect(css).toMatch(/:global\(\.pin-map\)\{[^}]*height:100%/);
+  });
+});

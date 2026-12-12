@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
-import { CITIES, MODES } from '../data/cities';
 import { rideLikelyRunning, stopTimes, hoursWarning } from '../engine/hours';
-import { backByMins, fmtClock, fmtCost, fmtDist, fmtDur, startMinutes } from '../engine/format';
+import { backByMins, fmtClock, fmtCost, fmtDur, plainWeatherLabel, startMinutes } from '../engine/format';
 import { scenicRideAlternate } from '../engine/planner';
 import { displayTemp } from '../engine/units';
 import { fill } from '../i18n';
@@ -9,9 +8,8 @@ import { isDesktopLayout } from '../layout';
 import { usePlan, type Plan } from '../state/PlanContext';
 import type { PlannedStop } from '../types';
 import { ArrowRightIcon, ChevronLeftIcon, DotsIcon, MapIcon } from './icons';
-import ElevProfile from './itinerary/ElevProfile';
+import LoopFacts from './itinerary/LoopFacts';
 import {
-  conditionCards,
   headsUpText,
   hoursNoticeText,
   interestCaveatText,
@@ -250,7 +248,7 @@ export default function Details() {
             </div>
             <div>
               <span className="ds-k">{t('v2Weather')}</span>
-              <span className="ds-v" title={weather.label}>
+              <span className="ds-v" title={plainWeatherLabel(weather.label)}>
                 {weather.temp != null ? `${displayTemp(weather.temp, state.tempUnit)}°` : '—'}
               </span>
             </div>
@@ -373,33 +371,7 @@ export default function Details() {
           <details className="details-more">
             <summary>{t('v2MoreAbout')}</summary>
             <div className="details-more-body">
-              {conditionCards(plan).map((card) => (
-                <div key={card.k} className={`cond-card${card.warn ? ' warn' : ''}`}>
-                  <div className="ck">{card.k}</div>
-                  <div className="cv">{card.v}</div>
-                  <div className="cd">{card.d}</div>
-                </div>
-              ))}
-              <div className="elev-wrap" id="elevWrap">
-                <ElevProfile route={route} />
-              </div>
-              <p className="details-small" id="routeDetailNote">
-                {plan.routeDetailNote}
-              </p>
-              <p className="details-small">
-                {fmtDist(state, route.distKm)} · {fmtDur(route.moveMins)} {t('moving')} · {fmtDur(route.stayMins)} {t('atStops')}
-                {route.entryCostTotal > 0 ? ` · ${t('entryCosts')} ~${fmtCost(state, route.entryCostTotal)}` : ''}
-              </p>
-              <p className="details-small">
-                <b>Routing:</b>{' '}
-                {plan.routingSourceText || `Modelled street-grid path (${MODES[state.mode].label} ${plan.fmtSpeed(MODES[state.mode].speed)})`}
-                <br />
-                <b>Weather:</b> {plan.weatherSourceText || (weather.source === 'live' ? 'Live, Open-Meteo' : 'Modelled, typical for this area and season')}
-                <br />
-                <b>Closures:</b> {plan.blockageSourceText || 'Not checked live'}
-                <br />
-                {CITIES[state.city].name} · {plan.paceLabel(state.pace)}
-              </p>
+              <LoopFacts />
               <button type="button" className="v2-btn v2-sec tl-small" id="copyBtn" onClick={copyItinerary}>
                 {t('copy')}
               </button>

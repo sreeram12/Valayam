@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
-import { fmtDist } from '../engine/format';
-import { fill } from '../i18n';
 import { usePlan } from '../state/PlanContext';
 import { ArrowRightIcon, LocateIcon } from './icons';
 import InterestsChecklist from './InterestsChecklist';
 import ModeChips from './ModeChips';
 import StartBar from './StartBar';
-import { MAP_COVER_EVENT, reachKm } from './mapShared';
+import { MAP_COVER_EVENT } from './mapShared';
 import { useSheetDrag } from './useSheetDrag';
 import { LocationState } from './StateCard';
 import TimeChips from './TimeChips';
@@ -38,12 +36,9 @@ export default function PlanScreen() {
       <WeatherChip />
       <section className={`v2-sheet plan-sheet${collapsed ? ' collapsed' : ''} ${styles.modRoot}`} id="planSheet" aria-label={t('planTab')} data-map-cover>
         <div className="plan-float">
-          {/* Desktop only: weather joins the reach on one quiet line. */}
+          {/* Desktop only: the weather on one quiet line beside the locate button. */}
           <span className="plan-weather" aria-hidden="true">
             {weatherText}
-          </span>
-          <span className="reach-chip" id="reachChip">
-            {fill(t('v2Reach'), { dist: fmtDist(state, reachKm(state)), mode: plan.modeLabel(state.mode).toLowerCase() })}
           </span>
           <button
             type="button"
