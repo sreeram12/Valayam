@@ -8,6 +8,9 @@ import type { LocaleCode } from '../types';
  */
 export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
   en: {
+    v2MapView: 'Map view',
+    v2Map2d: 'Flat map',
+    v2Map3d: '3D map with buildings',
     v2MapUnavailable: 'The map couldn\'t load. Your stops and times are still in the list.',
     v2OnlyOne: 'Only one distinct loop fits here with these settings.',
     v2WelcomeKicker: 'Welcome to Valayam',
@@ -126,6 +129,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Language',
   },
   es: {
+    v2MapView: 'Vista del mapa',
+    v2Map2d: 'Mapa plano',
+    v2Map3d: 'Mapa 3D con edificios',
     v2MapUnavailable: 'No se pudo cargar el mapa. Tus paradas y horarios siguen en la lista.',
     v2OnlyOne: 'Con estos ajustes solo cabe un circuito distinto aquí.',
     v2WelcomeKicker: 'Bienvenido a Valayam',
@@ -244,6 +250,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Idioma',
   },
   fr: {
+    v2MapView: 'Vue de la carte',
+    v2Map2d: 'Carte à plat',
+    v2Map3d: 'Carte 3D avec bâtiments',
     v2MapUnavailable: 'La carte n’a pas pu se charger. Vos arrêts et horaires restent dans la liste.',
     v2OnlyOne: 'Une seule boucle différente tient ici avec ces réglages.',
     v2WelcomeKicker: 'Bienvenue sur Valayam',
@@ -362,6 +371,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Langue',
   },
   de: {
+    v2MapView: 'Kartenansicht',
+    v2Map2d: 'Flache Karte',
+    v2Map3d: '3D-Karte mit Gebäuden',
     v2MapUnavailable: 'Die Karte konnte nicht laden. Deine Stopps und Zeiten stehen weiter in der Liste.',
     v2OnlyOne: 'Mit diesen Einstellungen passt hier nur eine eigenständige Runde.',
     v2WelcomeKicker: 'Willkommen bei Valayam',
@@ -480,6 +492,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Sprache',
   },
   it: {
+    v2MapView: 'Vista mappa',
+    v2Map2d: 'Mappa piatta',
+    v2Map3d: 'Mappa 3D con edifici',
     v2MapUnavailable: 'Impossibile caricare la mappa. Tappe e orari sono ancora nell’elenco.',
     v2OnlyOne: 'Con queste impostazioni qui sta un solo giro diverso.',
     v2WelcomeKicker: 'Benvenuto su Valayam',
@@ -598,6 +613,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Lingua',
   },
   pt: {
+    v2MapView: 'Vista do mapa',
+    v2Map2d: 'Mapa plano',
+    v2Map3d: 'Mapa 3D com edifícios',
     v2MapUnavailable: 'Não foi possível carregar o mapa. Suas paradas e horários continuam na lista.',
     v2OnlyOne: 'Com estas opções só cabe um circuito diferente aqui.',
     v2WelcomeKicker: 'Bem-vindo ao Valayam',
@@ -716,6 +734,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Idioma',
   },
   ja: {
+    v2MapView: '地図の表示',
+    v2Map2d: '平面の地図',
+    v2Map3d: '建物付きの3D地図',
     v2MapUnavailable: '地図を読み込めませんでした。立ち寄り先と時刻はリストで確認できます。',
     v2OnlyOne: 'この条件では、ここで作れる別のループは 1 つだけです。',
     v2WelcomeKicker: 'Valayam へようこそ',
@@ -834,6 +855,9 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: '言語',
   },
   zh: {
+    v2MapView: '地图视图',
+    v2Map2d: '平面地图',
+    v2Map3d: '带建筑的3D地图',
     v2MapUnavailable: '地图无法加载。你的站点和时间仍在列表中。',
     v2OnlyOne: '在当前设置下，这里只有一条不同的环线。',
     v2WelcomeKicker: '欢迎使用 Valayam',

@@ -9,6 +9,7 @@ export const STORAGE_KEYS = {
   personalStarts: 'loop.personalStarts.v1',
   sidebarWidth: 'loop.sidebarWidth.v1',
   welcomeSeen: 'loop.welcomeSeen.v1',
+  mapView: 'loop.mapView.v1',
 } as const;
 
 export function readStored(key: string): string | null {

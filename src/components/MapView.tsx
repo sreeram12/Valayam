@@ -5,6 +5,7 @@ import { webglSupported } from '../map/config';
 import { createMap, maplibregl } from '../map/createMap';
 import { usePlan } from '../state/PlanContext';
 import { useAltRouteGeometry } from '../state/useLiveData';
+import { readStored, STORAGE_KEYS, writeStored } from '../state/storage';
 import type { PlannedRoute } from '../types';
 import { MAP_COVER_EVENT, reachKm } from './mapShared';
 import styles from './MapView.module.css';
@@ -69,8 +70,49 @@ function visiblePadding(): maplibregl.PaddingOptions {
   return { top: Math.min(top, h - 140), bottom: Math.max(16, Math.min(bottom, h - top - 100)), left: 32, right: 32 };
 }
 
+/** 3D tilts the map and raises the buildings; 2D is flat, north-up, and can't be tilted or turned by accident. */
+type MapViewMode = '2d' | '3d';
+const PITCH_3D = 55;
+const BUILDINGS_3D_LAYER = 'building-3d';
+
+/**
+ * Calmer gestures than MapLibre's defaults: panning glides to a stop
+ * instead of flinging, and the wheel and trackpad zoom in smaller steps.
+ */
+function smoothGestures(map: maplibregl.Map) {
+  map.dragPan.enable({ linearity: 0.2, easing: (t: number) => 1 - (1 - t) ** 3, deceleration: 3200, maxSpeed: 1000 });
+  map.scrollZoom.enable();
+  map.scrollZoom.setWheelZoomRate(1 / 650);
+  map.scrollZoom.setZoomRate(1 / 160);
+  map.touchZoomRotate.enable();
+}
+
+/** Apply a view mode: pitch, buildings and which gestures may tilt or turn the map. */
+function applyViewMode(map: maplibregl.Map, mode: MapViewMode, animate: boolean) {
+  const is3d = mode === '3d';
+  if (map.getLayer(BUILDINGS_3D_LAYER)) map.setLayoutProperty(BUILDINGS_3D_LAYER, 'visibility', is3d ? 'visible' : 'none');
+  map.setMaxPitch(is3d ? 70 : 0);
+  if (is3d) {
+    map.dragRotate.enable();
+    map.touchPitch.enable();
+    map.touchZoomRotate.enableRotation();
+    map.keyboard.enableRotation();
+  } else {
+    map.dragRotate.disable();
+    map.touchPitch.disable();
+    map.touchZoomRotate.disableRotation();
+    map.keyboard.disableRotation();
+  }
+  const camera = { pitch: is3d ? PITCH_3D : 0, bearing: is3d ? map.getBearing() : 0 };
+  if (animate) map.easeTo({ ...camera, duration: 600 });
+  else map.jumpTo(camera);
+}
+
 export default function MapView() {
-  const { state, route, focus, screen, onRoute, altRoutes, selectedStop, selectStop } = usePlan();
+  const { state, route, focus, screen, onRoute, altRoutes, selectedStop, selectStop, t } = usePlan();
+  const [viewMode, setViewMode] = useState<MapViewMode>(() => (readStored(STORAGE_KEYS.mapView) === '3d' ? '3d' : '2d'));
+  const viewModeRef = useRef(viewMode);
+  viewModeRef.current = viewMode;
   const altGeometry = useAltRouteGeometry(altRoutes, state.mode, !!state.realRouteCoords);
   // Plan shows only the start and how far you can reach; the loop appears from Results on.
   const showLoop = onRoute.active || screen !== 'plan';
@@ -134,9 +176,9 @@ export default function MapView() {
       window.clearTimeout(loadTimeout);
       // Explicitly on (they are defaults) so no handler state can
       // silently leave the map un-zoomable.
-      map?.touchZoomRotate.enable();
-      map?.dragPan.enable();
-      map?.scrollZoom.enable();
+      if (!map) return;
+      smoothGestures(map);
+      applyViewMode(map, viewModeRef.current, false);
     });
     if (isDesktopLayout()) {
       map.addControl(new maplibregl.NavigationControl({ showCompass: true }), 'bottom-right');
@@ -286,7 +328,7 @@ export default function MapView() {
           (acc, coord) => acc.extend(coord as [number, number]),
           new maplibregl.LngLatBounds(fitCoords[0] as [number, number], fitCoords[0] as [number, number]),
         );
-        map.fitBounds(bounds, { padding: visiblePadding(), animate: false });
+        map.fitBounds(bounds, { padding: visiblePadding(), animate: false, pitch: map.getPitch(), bearing: map.getBearing() });
       }
     };
 
@@ -325,7 +367,7 @@ export default function MapView() {
           (acc, coord) => acc.extend(coord as [number, number]),
           new maplibregl.LngLatBounds(coords[0] as [number, number], coords[0] as [number, number]),
         );
-        map.fitBounds(bounds, { padding: visiblePadding(), duration: 300 });
+        map.fitBounds(bounds, { padding: visiblePadding(), duration: 300, pitch: map.getPitch(), bearing: map.getBearing() });
       }, 300);
     };
     refit();
@@ -357,12 +399,35 @@ export default function MapView() {
     );
   }, [selectedStop, route, state.realRouteCoords]);
 
+  // Switching between 2D and 3D (and remembering it for next time).
+  useEffect(() => {
+    writeStored(STORAGE_KEYS.mapView, viewMode);
+    const map = mapInstanceRef.current;
+    if (map && mapLoadedRef.current) applyViewMode(map, viewMode, true);
+  }, [viewMode]);
+
   return (
     <div className={`map-layer ${styles.modRoot}`}>
       <div id="mapFallback" style={{ display: fallback ? 'block' : 'none' }}>
         {fallback ? <FallbackDiagram route={fallback} /> : null}
       </div>
       <div id="map" ref={mapRef} role="application" aria-label="Route map" style={{ display: fallback ? 'none' : '' }} />
+      {!fallback ? (
+        <div className="map-view-toggle" role="group" aria-label={t('v2MapView')}>
+          {(['2d', '3d'] as const).map((mode) => (
+            <button
+              key={mode}
+              type="button"
+              aria-pressed={viewMode === mode}
+              aria-label={t(mode === '2d' ? 'v2Map2d' : 'v2Map3d')}
+              title={t(mode === '2d' ? 'v2Map2d' : 'v2Map3d')}
+              onClick={() => setViewMode(mode)}
+            >
+              {mode.toUpperCase()}
+            </button>
+          ))}
+        </div>
+      ) : null}
       <div className="focus-label" id="focusLabel" hidden={!focus}>
         {focus?.name ?? ''}
       </div>
