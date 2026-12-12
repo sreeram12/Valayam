@@ -1,14 +1,16 @@
 import { haversine } from './geo';
+import { terrainHeights } from './terrain';
 
 /**
  * Real climb along a loop's street route. The route's shape comes from the
- * street router; heights come from Open-Meteo's free elevation service
- * (Copernicus 90 m terrain model). Pure helpers here; fetching and caching
- * live in state/useRouteClimb.ts.
+ * street router; heights come from open bare-ground terrain tiles
+ * (terrain.ts). Pure helpers here; caching lives in state/useRouteClimb.ts.
  */
 
-/** Open-Meteo takes up to 100 points per request: one request per loop. */
+/** Most points looked up in one batch (place heights for a city). */
 export const ELEVATION_MAX_POINTS = 100;
+/** Points sampled per loop (heights come from cached tiles: cheap). */
+export const LOOP_SAMPLE_POINTS = 100;
 /** Never sample closer than the terrain model can tell apart. */
 const MIN_SPACING_M = 40;
 /** Rises up to this size are terrain-model noise, not climbing. */
@@ -31,7 +33,7 @@ export interface ClimbStats extends ClimbProfile {
 }
 
 /** Evenly spaced points along a [lng, lat] line, with their distance along it in metres. */
-export function sampleAlong(coords: [number, number][], maxPoints = ELEVATION_MAX_POINTS): { points: { lat: number; lng: number }[]; dists: number[] } {
+export function sampleAlong(coords: [number, number][], maxPoints = LOOP_SAMPLE_POINTS): { points: { lat: number; lng: number }[]; dists: number[] } {
   if (coords.length < 2) return { points: [], dists: [] };
   const cum = [0];
   for (let i = 1; i < coords.length; i++) {
@@ -88,16 +90,53 @@ export function climbStats({ dists, elevs }: ClimbProfile): ClimbStats {
   return { dists, elevs, gain: Math.round(gain), maxGrade };
 }
 
-/** Heights (m) for up to 100 points from Open-Meteo. */
-export async function fetchElevations(points: { lat: number; lng: number }[], signal?: AbortSignal): Promise<number[]> {
-  const lat = points.map((point) => point.lat.toFixed(5)).join(',');
-  const lng = points.map((point) => point.lng.toFixed(5)).join(',');
-  const response = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`, { signal });
-  if (!response.ok) throw new Error(`elevation ${response.status}`);
-  const json = (await response.json()) as { elevation?: unknown };
-  const elevs = json.elevation;
-  if (!Array.isArray(elevs) || elevs.length !== points.length || !elevs.every((e) => typeof e === 'number' && Number.isFinite(e))) {
-    throw new Error('elevation: unexpected response');
+/**
+ * Split a loop's sampled heights into its legs (waypoint to waypoint) and
+ * measure each: real climb, and steepest stretch (over 150 m, or over the
+ * whole leg when it is shorter). Waypoints are matched to the nearest sample,
+ * moving forward along the route.
+ */
+export function splitLegs(
+  points: { lat: number; lng: number }[],
+  dists: number[],
+  elevs: number[],
+  waypoints: { lat: number; lng: number }[],
+): { gain: number; maxGrade: number }[] {
+  if (waypoints.length < 2 || points.length < 2) return [];
+  const at: number[] = [0];
+  for (let w = 1; w < waypoints.length - 1; w++) {
+    const from = at[w - 1]!;
+    let best = from;
+    let bestKm = Infinity;
+    for (let i = from; i < points.length; i++) {
+      const km = haversine(points[i]!, waypoints[w]!);
+      if (km < bestKm) {
+        bestKm = km;
+        best = i;
+      }
+    }
+    at.push(best);
   }
-  return elevs as number[];
+  at.push(points.length - 1);
+  const legs: { gain: number; maxGrade: number }[] = [];
+  for (let w = 0; w < at.length - 1; w++) {
+    const a = at[w]!;
+    const b = Math.max(a, at[w + 1]!);
+    const d = dists.slice(a, b + 1);
+    const e = elevs.slice(a, b + 1);
+    if (d.length < 2) {
+      legs.push({ gain: 0, maxGrade: 0 });
+      continue;
+    }
+    const stats = climbStats({ dists: d, elevs: e });
+    const run = d[d.length - 1]! - d[0]!;
+    const maxGrade = stats.maxGrade || (run > 0 ? (Math.abs(e[e.length - 1]! - e[0]!) / run) * 100 : 0);
+    legs.push({ gain: stats.gain, maxGrade });
+  }
+  return legs;
+}
+
+/** Ground heights (m) for points: see terrain.ts. */
+export function fetchElevations(points: { lat: number; lng: number }[], signal?: AbortSignal): Promise<number[]> {
+  return terrainHeights(points, signal);
 }

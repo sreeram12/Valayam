@@ -4,6 +4,7 @@ import { ArrowRightIcon, LocateIcon } from './icons';
 import InterestsChecklist from './InterestsChecklist';
 import ModeChips from './ModeChips';
 import StartBar from './StartBar';
+import { latestElevSeq } from '../engine/realElevation';
 import { MAP_COVER_EVENT } from './mapShared';
 import { useSheetDrag } from './useSheetDrag';
 import { LocationState } from './StateCard';
@@ -27,7 +28,8 @@ export default function PlanScreen() {
     window.dispatchEvent(new Event(MAP_COVER_EVENT));
   }, [collapsed]);
   const findLoops = () => {
-    plan.applyPlanPatch({ banned: {}, extra: 0, planned: true, describeNote: '', pendingCapNote: '' });
+    // Plan with every real height known so far (see engine/realElevation).
+    plan.applyPlanPatch({ banned: {}, extra: 0, planned: true, describeNote: '', pendingCapNote: '', elevSeq: latestElevSeq() });
     plan.showResults();
   };
   return (

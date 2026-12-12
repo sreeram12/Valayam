@@ -1,3 +1,4 @@
+import { elevAt, legClimbAt } from './realElevation';
 import { CITIES, MODES } from '../data/cities';
 import type { CityId, Coordinates, CustomStart, LegInfo, ModeId, Place, PlanState, PlannedRoute, StartingPoint } from '../types';
 import { weatherSpeedFactor } from './weather';
@@ -79,11 +80,21 @@ export function isSheltered(place: Place): boolean {
 export function legInfo(state: PlanState, a: Coordinates & { name?: string; label?: string }, b: Place | StartingPoint | CustomStart, modeKey: ModeId): LegInfo {
   const distKm = haversine(a, b);
   let streetKm = distKm * 1.35;
-  const elevDiff = (b.elev || 0) - (a.elev || 0);
-  const gain = Math.max(0, elevDiff);
-  const undulation = Math.round(distKm * 6);
-  const totalGain = gain + undulation;
-  const grade = distKm > 0.05 ? (elevDiff / (distKm * 1000)) * 100 : 0;
+  // Heights: real where known (by this plan's snapshot), else the dataset's.
+  const seq = state.elevSeq ?? 0;
+  const elevDiff = elevAt(b, seq) - elevAt(a, seq);
+  const realLeg = legClimbAt(modeKey, a, b, seq);
+  let totalGain: number;
+  let grade: number;
+  if (realLeg) {
+    // Measured along this leg's actual streets.
+    totalGain = realLeg.gain;
+    grade = (elevDiff < 0 ? -1 : 1) * realLeg.maxGrade;
+  } else {
+    // Estimate: the height difference plus an allowance for ups and downs on the way.
+    totalGain = Math.max(0, elevDiff) + Math.round(distKm * 6);
+    grade = distKm > 0.05 ? (elevDiff / (distKm * 1000)) * 100 : 0;
+  }
   const absGrade = Math.abs(grade);
   const base = (streetKm / MODES[modeKey].speed) * 60 / weatherSpeedFactor(state, modeKey);
   const coeff = UPHILL_COEFF[modeKey] || 0.12;

@@ -12,6 +12,7 @@ import RoutePill from './RoutePill';
 import { LoadingCard, StateCard } from './StateCard';
 import { SpotNothingFits } from './brand';
 import { TIMES } from './TimeChips';
+import { latestElevSeq } from '../engine/realElevation';
 import ClimbLine from './itinerary/ClimbLine';
 import styles from './Results.module.css';
 
@@ -33,6 +34,7 @@ function optionsKey(state: PlanState): string {
     state.blocked,
     state.weatherMode,
     state.liveWeather?.cond ?? null,
+    state.elevSeq ?? 0,
     state.startTime,
     state.rideName,
     state.extra,
@@ -110,6 +112,9 @@ export default function Results() {
   // New ideas: steer away from this batch (its opening and main stops) with
   // fresh seeds; if that leaves nothing that fits, just re-seed.
   const newIdeas = () => {
+    // Plan the new batch with every real height known so far.
+    const elevSeq = latestElevSeq();
+    if (elevSeq !== (state.elevSeq ?? 0)) applyPlanPatch({ elevSeq });
     const next = nextBase(options, base);
     const steered = { ...batchBanned };
     for (const option of options) {
@@ -118,7 +123,7 @@ export default function Results() {
       const longest = [...stops].sort((a, b) => (b.effMins || b.mins) - (a.effMins || a.mins))[0];
       if (longest) steered[longest.name] = true;
     }
-    const probe = loopOptions({ ...state, banned: steered }, next);
+    const probe = loopOptions({ ...state, elevSeq, banned: steered }, next);
     setBatchBanned(probe[0]?.route.stops.length ? steered : batchBanned);
     setBase(next);
     setReady(false);

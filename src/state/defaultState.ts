@@ -32,6 +32,7 @@ export function createDefaultPlanState(): PlanState {
     blocked: {},
     liveWeather: null,
     liveWeatherStatus: 'not loaded',
+    elevSeq: 0,
     routeSeq: 0,
     realRouteCoords: null,
     lang: 'en',

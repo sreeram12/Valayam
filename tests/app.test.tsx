@@ -266,3 +266,42 @@ describe('add my own starting point', () => {
     expect(css).toMatch(/:global\(\.pin-map\)\{[^}]*height:100%/);
   });
 });
+
+describe('real heights for planning', () => {
+  it('looks up place heights once per city, saves them, and reuses them next visit', async () => {
+    useLayout('phone');
+    window.localStorage.setItem(STORAGE_KEYS.welcomeSeen, '1');
+    const { resetFetchedPlaces } = await import('../src/state/useRealElevation');
+    const { resetRealElevations } = await import('../src/engine/realElevation');
+    resetFetchedPlaces();
+    resetRealElevations();
+    const { setTileLoader } = await import('../src/engine/terrain');
+    const asked: string[] = [];
+    // Every pixel of every tile: 42 m (Terrarium: 42 + 32768 = 128·256 + 42).
+    const flat42 = new Uint8ClampedArray(256 * 256 * 4).map((_, i) => [128, 42, 0, 255][i % 4]!);
+    setTileLoader(async (z, x, y) => {
+      asked.push(`${z}/${x}/${y}`);
+      return flat42;
+    });
+    try {
+      await renderApp();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(asked.length).toBeGreaterThan(0);
+      const saved = JSON.parse(window.localStorage.getItem(STORAGE_KEYS.placeHeights) ?? '{}') as Record<string, number>;
+      expect(Object.keys(saved).length).toBeGreaterThan(10);
+      expect(Object.values(saved).every((elev) => elev === 42)).toBe(true);
+
+      // Next visit (fresh session): saved heights are used, nothing is asked.
+      await act(async () => root?.unmount());
+      document.body.innerHTML = '';
+      resetFetchedPlaces();
+      resetRealElevations();
+      asked.length = 0;
+      await renderApp();
+      await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
+      expect(asked).toEqual([]);
+    } finally {
+      setTileLoader();
+    }
+  });
+});

@@ -203,6 +203,11 @@ export interface PlanState {
   blocked: Record<string, boolean>;
   liveWeather: WeatherInfo | null;
   liveWeatherStatus: string;
+  /**
+   * Which snapshot of real heights the planner uses (engine/realElevation).
+   * Advances only at explicit refreshes, so loop options stay stable.
+   */
+  elevSeq?: number;
   routeSeq: number;
   realRouteCoords: [number, number][] | null;
   lang: LocaleCode;

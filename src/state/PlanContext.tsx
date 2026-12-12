@@ -21,6 +21,7 @@ import { loadPersonalStarts, storePersonalStarts } from './personalStarts';
 import { routeOf, usePlanStore, withNewRoute } from './planStore';
 import { readStored, STORAGE_KEYS, writeStored } from './storage';
 import { useLiveRouteData, useLiveWeather } from './useLiveData';
+import { useRealElevation } from './useRealElevation';
 import { useToast } from './useToast';
 
 export interface LocMessage {
@@ -217,6 +218,7 @@ export function PlanProvider({ children }: { children: ReactNode }) {
   const [addStartOpen, setAddStartOpen] = useState(false);
   const [notice, setNotice] = useState<ReplanNotice | null>(null);
   const [onRoute, setOnRoute] = useState<OnRouteState>(DEFAULT_ON_ROUTE);
+  useRealElevation(store, screen, onRoute.active);
 
   const applyPlanPatch = useCallback(
     (patch: Partial<PlanState>, options?: PlanPatchOptions) => {

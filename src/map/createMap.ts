@@ -1,3 +1,4 @@
+import { TERRAIN_ATTRIBUTION } from '../engine/terrain';
 import * as maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { MAPLIBRE_WORKER_URL, STYLE_URL } from './config';
@@ -11,7 +12,7 @@ import { MAPLIBRE_WORKER_URL, STYLE_URL } from './config';
  */
 export function createMap(options: Omit<maplibregl.MapOptions, 'style'>): maplibregl.Map {
   maplibregl.setWorkerUrl(MAPLIBRE_WORKER_URL);
-  return new maplibregl.Map({ style: STYLE_URL, attributionControl: { compact: true }, ...options });
+  return new maplibregl.Map({ style: STYLE_URL, attributionControl: { compact: true, customAttribution: TERRAIN_ATTRIBUTION }, ...options });
 }
 
 export { maplibregl };
