@@ -211,8 +211,10 @@ describe('loop cards and details', () => {
       expect(climb).not.toBeNull();
       expect(climb!.querySelector('.hill-tag')?.textContent).toMatch(/Flat|Gentle hills|Hilly|Steep/);
       expect(climb!.textContent).toMatch(/\d+ (ft|m)/);
-      expect(climb!.textContent).toMatch(/steepest (<1|\d+)%/);
-      expect(climb!.getAttribute('aria-label')).toMatch(/Climb .+, steepest stretch/);
+      // Offline in tests: no street heights, so the estimate shows, marked as one.
+      expect(climb!.classList.contains('approx')).toBe(true);
+      expect(climb!.textContent).toMatch(/≈ \d+ (ft|m).*steepest ≈ (<1|\d+)%/);
+      expect(climb!.getAttribute('aria-label')).toMatch(/About .+ climb, steepest stretch about/);
     });
   });
 

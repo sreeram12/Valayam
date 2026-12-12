@@ -1,10 +1,9 @@
-import { fmtCost, fmtDur, fmtElev, fmtGrade, hillLevel, plainWeatherLabel } from '../../engine/format';
+import { fmtCost, fmtDur, plainWeatherLabel } from '../../engine/format';
 import { formatTemp } from '../../engine/units';
 import { fill } from '../../i18n';
 import { usePlan } from '../../state/PlanContext';
 import ElevProfile from './ElevProfile';
-
-const HILL_KEY = { flat: 'v2HillFlat', gentle: 'v2HillGentle', hilly: 'v2HillHilly', steep: 'v2HillSteep' } as const;
+import { HILL_KEY, useClimbView } from './useClimbView';
 
 /**
  * "More about this loop": a few plain facts, one line each, with a note
@@ -14,7 +13,8 @@ export default function LoopFacts() {
   const plan = usePlan();
   const { state, route, t } = plan;
   const weather = route.weather;
-  const level = hillLevel(route.maxGrade);
+  const { level, elev, grade, approx, profile } = useClimbView(route);
+  const about = approx ? '≈ ' : '';
   const wind = weather.windKmh != null
     ? state.unit === 'mi' ? `${Math.round(weather.windKmh * 0.621371)} mph` : `${Math.round(weather.windKmh)} km/h`
     : '';
@@ -28,11 +28,12 @@ export default function LoopFacts() {
         <dd>
           <span className={`hill-tag hill-${level}`}>{t(HILL_KEY[level])}</span>
           {' · '}
-          {fill(t('v2Climb'), { elev: fmtElev(state, route.elevGain) })} · {fill(t('v2MaxGrade'), { n: fmtGrade(route.maxGrade) })}
+          {fill(t('v2Climb'), { elev: `${about}${elev}` })} · {fill(t('v2MaxGrade'), { n: `${about}${grade}` })}
         </dd>
         <div className="elev-wrap" id="elevWrap">
-          <ElevProfile route={route} />
+          <ElevProfile route={route} profile={profile} />
         </div>
+        {approx ? <p className="fact-note">{t('v2ClimbLoading')}</p> : null}
       </div>
       <div className="fact">
         <dt>{t('v2TimeSplit')}</dt>

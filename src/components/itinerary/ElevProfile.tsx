@@ -1,17 +1,21 @@
+import type { ClimbProfile } from '../../engine/elevation';
 import type { PlannedRoute } from '../../types';
 
 /**
- * Elevation along the loop as a small filled profile, from the dataset's
- * place elevations. Decorative: the numbers are in the line above it.
+ * Elevation along the loop as a small filled profile: real heights along
+ * its streets when loaded, else just the stops' heights. Decorative: the
+ * numbers are in the line above it. Dots mark the stops (estimate only).
  */
-export default function ElevProfile({ route }: { route: PlannedRoute }) {
+export default function ElevProfile({ route, profile }: { route: PlannedRoute; profile: ClimbProfile | null }) {
   if (!route.stops.length) return null;
-  const points = [route.start, ...route.stops, route.start];
   let cum = 0;
-  const prof = points.map((point, index) => {
-    if (index > 0) cum += route.legs[index - 1] ? route.legs[index - 1]!.dist : 0;
-    return { x: cum, y: point.elev || 0 };
-  });
+  const prof = profile
+    ? profile.dists.map((x, index) => ({ x, y: profile.elevs[index]! }))
+    : [route.start, ...route.stops, route.start].map((point, index) => {
+        if (index > 0) cum += route.legs[index - 1] ? route.legs[index - 1]!.dist : 0;
+        return { x: cum, y: point.elev || 0 };
+      });
+  if (profile) cum = prof[prof.length - 1]?.x ?? 0;
   const maxY = Math.max(...prof.map((q) => q.y));
   const minY = Math.min(...prof.map((q) => q.y));
   // Keep a gentle loop looking gentle: at least 40 m of vertical range.
@@ -25,7 +29,7 @@ export default function ElevProfile({ route }: { route: PlannedRoute }) {
     <svg className="elev-svg" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
       <polygon points={`4,${H} ${line} ${W - 4},${H}`} className="elev-area" />
       <polyline points={line} className="elev-line" />
-      {xy.slice(1, -1).map(([x, y], index) => (
+      {profile ? null : xy.slice(1, -1).map(([x, y], index) => (
         <circle key={index} cx={x} cy={y} r="3" className="elev-dot" />
       ))}
     </svg>

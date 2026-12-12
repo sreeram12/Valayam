@@ -17,6 +17,7 @@
   :global(.loop-back){display:flex;align-items:center;gap:6px;font-size:14px}
   :global(.loop-back) svg{color:var(--color-accent);flex:none}
   :global(.loop-climb){display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px;font-weight:600;color:var(--color-ink,inherit)}
+  :global(.loop-climb.approx){color:var(--color-muted)}
   :global(.loop-climb) svg{flex:none;color:var(--color-muted)}
   :global(.loop-climb) :global(.climb-sep){color:var(--color-muted);font-weight:400}
   :global(.hill-tag){display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;line-height:20px}

@@ -35,7 +35,28 @@ export function boundedCache<T>() {
 }
 
 /** Real street geometry per mode + places, and closure-check text per places. Module-level: shared across renders. */
-const routingCache = boundedCache<[number, number][]>();
+const routingCacheStore = boundedCache<[number, number][]>();
+const routingListeners = new Set<() => void>();
+const routingCache = {
+  get: routingCacheStore.get,
+  has: routingCacheStore.has,
+  set: (key: string, coords: [number, number][]) => {
+    routingCacheStore.set(key, coords);
+    routingListeners.forEach((listener) => listener());
+  },
+};
+
+/** A loop's real street shape ([lng, lat]) by routingKey, once routed. */
+export function routedCoords(key: string): [number, number][] | undefined {
+  return routingCache.get(key);
+}
+
+/** Hear about every newly routed loop (for things derived from street shapes). */
+export function onRouted(listener: () => void): () => void {
+  routingListeners.add(listener);
+  return () => routingListeners.delete(listener);
+}
+
 const closureCache = boundedCache<string>();
 
 /**

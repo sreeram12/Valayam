@@ -8,6 +8,8 @@ import type { LocaleCode } from '../types';
  */
 export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
   en: {
+    v2ClimbAriaApprox: 'About {elev} climb, steepest stretch about {n}%',
+    v2ClimbLoading: 'Estimated until street heights load.',
     v2Home: 'Home',
     v2HillFlat: 'Flat',
     v2HillGentle: 'Gentle hills',
@@ -145,6 +147,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Language',
   },
   es: {
+    v2ClimbAriaApprox: 'Unos {elev} de subida, tramo más empinado de unos {n}%',
+    v2ClimbLoading: 'Estimación hasta cargar las alturas de las calles.',
     v2Home: 'Inicio',
     v2HillFlat: 'Llano',
     v2HillGentle: 'Cuestas suaves',
@@ -282,6 +286,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Idioma',
   },
   fr: {
+    v2ClimbAriaApprox: "Environ {elev} de montée, passage le plus raide d’environ {n} %",
+    v2ClimbLoading: "Estimation en attendant les altitudes des rues.",
     v2Home: 'Accueil',
     v2HillFlat: 'Plat',
     v2HillGentle: 'Légères côtes',
@@ -419,6 +425,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Langue',
   },
   de: {
+    v2ClimbAriaApprox: 'Etwa {elev} Anstieg, steilster Abschnitt etwa {n} %',
+    v2ClimbLoading: 'Geschätzt, bis die Höhen der Straßen geladen sind.',
     v2Home: 'Start',
     v2HillFlat: 'Flach',
     v2HillGentle: 'Leicht hügelig',
@@ -556,6 +564,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Sprache',
   },
   it: {
+    v2ClimbAriaApprox: 'Circa {elev} di salita, tratto più ripido circa {n}%',
+    v2ClimbLoading: 'Stima finché non si caricano le altitudini delle strade.',
     v2Home: 'Home',
     v2HillFlat: 'Pianeggiante',
     v2HillGentle: 'Salite leggere',
@@ -693,6 +703,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Lingua',
   },
   pt: {
+    v2ClimbAriaApprox: 'Cerca de {elev} de subida, trecho mais íngreme cerca de {n}%',
+    v2ClimbLoading: 'Estimativa até carregar as altitudes das ruas.',
     v2Home: 'Início',
     v2HillFlat: 'Plano',
     v2HillGentle: 'Subidas leves',
@@ -830,6 +842,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: 'Idioma',
   },
   ja: {
+    v2ClimbAriaApprox: '登り 約{elev}、最も急な区間 約{n}%',
+    v2ClimbLoading: '道路の標高を読み込むまでの推定値です。',
     v2Home: 'ホーム',
     v2HillFlat: '平坦',
     v2HillGentle: 'ゆるやかな坂',
@@ -967,6 +981,8 @@ export const V2_I18N: Record<LocaleCode, Record<string, string>> = {
     v2Language: '言語',
   },
   zh: {
+    v2ClimbAriaApprox: '爬升约 {elev}，最陡路段约 {n}%',
+    v2ClimbLoading: '街道高度加载前为估算值。',
     v2Home: '首页',
     v2HillFlat: '平坦',
     v2HillGentle: '缓坡',
